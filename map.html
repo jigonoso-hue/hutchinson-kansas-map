@@ -344,7 +344,7 @@ canvas.dragging{cursor:grabbing}
     <div class="chips" id="chips" role="group" aria-label="Map overlays"><button class="chip" id="lyrWealth" type="button" aria-pressed="false">Wealth zones</button><button class="chip" id="lyrHood" type="button" aria-pressed="false">Neighborhoods</button><button class="chip" id="lyrCave" type="button" aria-pressed="false">Salt caves</button><button class="chip" id="lyrWh" type="button" aria-pressed="false" hidden>Warehouse</button><span class="lvlgrp" id="lvlRow" hidden><button class="chip" id="lvl1" type="button" aria-pressed="true">Level 1</button><button class="chip" id="lvl2" type="button" aria-pressed="false">Level 2</button></span></div>
     <div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">&minus;</button><button id="zfit" type="button" aria-label="Center the map" style="font-size:11px">Center</button></div>
     <div class="info" id="info" hidden></div>
-    <div class="wleg" id="whleg" hidden><span><i style="background:#C8553D"></i><b>Lower</b><em>: Gus, Bee</em></span><span><i style="background:#D8A93C"></i><b>Middle</b><em>: Lillian, Dita, Elle, Nicholas</em></span><span><i style="background:#7A5BD8"></i><b>Upper</b><em>: Xavier, on the green</em></span><span><i style="background:#F0B922"></i><b>Real light</b><em>: warm glow</em></span><span><button class="chip" id="whRe" type="button">Reroll homes</button></span></div>
+    <div class="wleg" id="whleg" hidden><span><i style="background:#C8553D"></i><b>Lower</b><em>: Gus, Bee</em></span><span><i style="background:#D8A93C"></i><b>Middle</b><em>: Lillian, Dita, Elle, Nicholas</em></span><span><i style="background:#7A5BD8"></i><b>Upper</b><em>: Xavier, in Golf and Outdoors</em></span><span><i style="background:#F0B922"></i><b>Real light</b><em>: warm glow</em></span><span><button class="chip" id="whRe" type="button">Reroll homes</button></span></div>
     <div class="wleg" id="wleg" hidden><span><i style="background:#C8553D"></i><b>Poor</b><em>: hand-me-downs, bike, a job to buy anything</em></span><span><i style="background:#D8A93C"></i><b>Middle</b><em>: new clothes, an old phone, a beater car</em></span><span><i style="background:#7A5BD8"></i><b>Rich</b><em>: new car, new phone, more of everything</em></span><span><i style="background:none;width:14px;text-align:center;font-style:normal;line-height:10px">&#9873;</i><b>Golf course</b></span></div>
     <button class="keybtn" id="keyBtn" type="button" aria-expanded="false">Key</button>
     <div class="legend" id="legend" hidden><span><i style="background:var(--hwy)"></i>Highway</span><span><i style="background:var(--road-maj);border:1px solid var(--road-case)"></i>Main road</span><span><i style="background:var(--road-min)"></i>Street</span><span><i style="background:var(--bldg)"></i>Built-up block</span><span><i style="background:#E8A33D"></i>Slow traffic</span><span><i style="background:var(--route)"></i>Route</span><span><i class="f"></i>On foot after parking</span></div>
@@ -898,13 +898,12 @@ function drawCaves(){
 
 
 /* ---------- warehouse overlay (DM only, open map.html#warehouse): an otherworldly, eldritch warehouse that ignores the town's roads ---------- */
-const WH_STOCK={1:['SUPPLY ROOM','Hall passes, pens, a fire extinguisher, a bell timer.'],2:['SPORTS GEAR','Pads, helmets, bats and rope.'],3:['RECORDS','Maps, blueprints and old documents.'],4:['LIGHT','Flares, lenses, magnesium and a headlamp. Real light.'],5:['COSTUMES AND PROPS','Disguises, stage lights and rigging.'],6:['HEAVY EQUIPMENT','Tarps, rope, tent poles and feed.'],7:['CARGO','Fuel, tools, tarps and chocks.'],8:['ANIMAL FEED','Feed, cages, rope and leashes.'],9:['BULK SALT','Salt for circles and wards.'],10:['THE FAIRWAY','Golf clubs, flags and a lot of unnaturally green turf.'],11:['SANDBAGS','Sandbags, cover and tarps.'],12:['HERBS AND GUIDES','Herbal remedies, field guides and binoculars.'],13:['REFERENCE','Maps, books and old newspapers.'],14:['RECEIVING','The heart of the warehouse. The loading dock opens onto nothing.'],15:['ELECTRONICS','Radios, batteries and cable.'],16:['REAL LIGHT','Projector bulbs and spotlights.'],17:['RETURNS AND SALVAGE','Damaged goods with odd side effects.'],18:['LIQUIDS','Water and solvents.'],19:['PAPERWORK','Labels, keys and name tags.'],20:['AUTO PARTS','Hubcaps, chains and tire irons.'],21:['DONATIONS','Candles, blankets and first aid. A safe place to rest.'],22:['HOUSEWARES','Bedding and kitchenware.'],23:['TOYS AND TOKENS','Skates for speed, and arcade tokens as currency.'],24:['FURNITURE','Fine furniture and luxury goods.'],25:['MEDICAL','First aid and meds.'],26:['GROCERY','Food and consumables.'],27:['GROCERY','Local goods and consumables.']};
+const WH_STOCK={1:['SUPPLY ROOM','Hall passes, pens, a fire extinguisher, a bell timer.'],2:['SPORTS GEAR','Pads, helmets, bats and rope.'],3:['RECORDS','Maps, blueprints and old documents.'],4:['LIGHT','Flares, lenses, magnesium and a headlamp. Real light.'],5:['COSTUMES AND PROPS','Disguises, stage lights and rigging.'],6:['HEAVY EQUIPMENT','Tarps, rope, tent poles and feed.'],7:['CARGO','Fuel, tools, tarps and chocks.'],8:['ANIMAL FEED','Feed, cages, rope and leashes.'],9:['BULK SALT','Salt for circles and wards.'],10:['GOLF AND OUTDOORS','Clubs, tents, camp stoves, rope and hiking gear.'],11:['SANDBAGS','Sandbags, cover and tarps.'],12:['HERBS AND GUIDES','Herbal remedies, field guides and binoculars.'],13:['REFERENCE','Maps, books and old newspapers.'],14:['RECEIVING','The heart of the warehouse. The loading dock opens onto nothing.'],15:['ELECTRONICS','Radios, batteries and cable.'],16:['REAL LIGHT','Projector bulbs and spotlights.'],17:['RETURNS AND SALVAGE','Damaged goods with odd side effects.'],18:['LIQUIDS','Water and solvents.'],19:['PAPERWORK','Labels, keys and name tags.'],20:['AUTO PARTS','Hubcaps, chains and tire irons.'],21:['DONATIONS','Candles, blankets and first aid. A safe place to rest.'],22:['HOUSEWARES','Bedding and kitchenware.'],23:['TOYS AND TOKENS','Skates for speed, and arcade tokens as currency.'],24:['FURNITURE','Fine furniture and luxury goods.'],25:['MEDICAL','First aid and meds.'],26:['GROCERY','Food and consumables.'],27:['GROCERY','Local goods and consumables.']};
 const WH_KIDS=[['Lillian','mid'],['Dita','mid'],['Elle','mid'],['Nicholas','mid'],['Xavier','rich',[1255,552]],['Gus','poor'],['Bee','poor']];
 const WH_COL={poor:'#C8553D',mid:'#D8A93C',rich:'#7A5BD8'};
 /* each landmark's section of the warehouse: how far its racking reaches, and the colors of what is stacked on the pallets */
-const WH_PAL={1:['#E5C21F','#D44A3A','#3A6FD0','#2F9E5B','#F0EDE0'],2:['#E8742A','#F3F1E8','#1F3C75','#2E8A4A','#B8281F'],3:['#C9B48A','#E4DCC8','#8F8A7C','#B7A27A','#F1ECDD'],4:['#FFD66B','#FFF1B8','#F7B733','#FFE8A0','#FFFFFF'],5:['#8E3FA8','#C44FB5','#D9A93B','#4B2A78','#E8D2F0'],6:['#E8B923','#D9782B','#2B2B2B','#C7A33A','#8A8F94'],7:['#7C8794','#5E6B5A','#C9CED3','#8B7E5E','#48525C'],8:['#B58B5A','#8E6B3E','#5E8C45','#D2B27C','#A2763C'],9:['#F3F6F8','#D6E4EE','#B7CBD8','#FFFFFF','#9FB6C6'],10:['#2E8A4A','#58B368','#E8E4D0','#1F6B3A','#9AD6A5'],11:['#D8C08A','#C7AA70','#E6D6A8','#B89B5F','#A98C52'],12:['#4E8C4A','#8CB369','#8E7BB8','#6F5A3C','#C9D8A0'],13:['#6B3B2A','#8C4F36','#4A2A22','#A66A4B','#D9C7A8'],14:['#B58B5A','#2E5DA8','#B23A3A','#D9B93C','#E8E4D6'],15:['#4A5560','#1C2227','#2D8F5E','#8FA1B0','#3D6B8F'],16:['#FFC85A','#FFE3A0','#F5A623','#FFD27A','#FFF7DA'],17:['#6A5545','#8B4A3A','#4F4A44','#9A7B5C','#A33B2E'],18:['#2E5DA8','#4A83C7','#1F3C75','#7DA7D9','#B9CBE3'],19:['#D9C28A','#F1EEE4','#B83A3A','#C9B27A','#E8D9A8'],20:['#7C8794','#2B2F34','#B23A3A','#A9B2BA','#5B6670'],21:['#F3E7B8','#DCE6F0','#F1EBD8','#C9D6E3','#E9D9A5'],22:['#E8B6C8','#B8D6E8','#F2E4B8','#C9E0C0','#E3C9E8'],23:['#FF5FA8','#35C4E8','#B6E83A','#FFC93A','#8A5CE8'],24:['#7A4A2C','#A0693C','#8E2F3A','#5E3A2A','#C99A5E'],25:['#F4F7F7','#D83A3A','#4FB5B0','#E9EFF0','#A6CFCB'],26:['#D94A3A','#4E9E4A','#F0A030','#E8D44A','#F3F0E4'],27:['#C8553D','#6AA84F','#E8B04A','#D9C05A','#B84A3A']};
+const WH_PAL={1:['#E5C21F','#D44A3A','#3A6FD0','#2F9E5B','#F0EDE0'],2:['#E8742A','#F3F1E8','#1F3C75','#2E8A4A','#B8281F'],3:['#C9B48A','#E4DCC8','#8F8A7C','#B7A27A','#F1ECDD'],4:['#FFD66B','#FFF1B8','#F7B733','#FFE8A0','#FFFFFF'],5:['#8E3FA8','#C44FB5','#D9A93B','#4B2A78','#E8D2F0'],6:['#E8B923','#D9782B','#2B2B2B','#C7A33A','#8A8F94'],7:['#7C8794','#5E6B5A','#C9CED3','#8B7E5E','#48525C'],8:['#B58B5A','#8E6B3E','#5E8C45','#D2B27C','#A2763C'],9:['#F3F6F8','#D6E4EE','#B7CBD8','#FFFFFF','#9FB6C6'],10:['#3E9A55','#8FCB6A','#D8C79A','#2A7A48','#E8E4D0'],11:['#D8C08A','#C7AA70','#E6D6A8','#B89B5F','#A98C52'],12:['#4E8C4A','#8CB369','#8E7BB8','#6F5A3C','#C9D8A0'],13:['#6B3B2A','#8C4F36','#4A2A22','#A66A4B','#D9C7A8'],14:['#B58B5A','#2E5DA8','#B23A3A','#D9B93C','#E8E4D6'],15:['#4A5560','#1C2227','#2D8F5E','#8FA1B0','#3D6B8F'],16:['#FFC85A','#FFE3A0','#F5A623','#FFD27A','#FFF7DA'],17:['#6A5545','#8B4A3A','#4F4A44','#9A7B5C','#A33B2E'],18:['#2E5DA8','#4A83C7','#1F3C75','#7DA7D9','#B9CBE3'],19:['#D9C28A','#F1EEE4','#B83A3A','#C9B27A','#E8D9A8'],20:['#7C8794','#2B2F34','#B23A3A','#A9B2BA','#5B6670'],21:['#F3E7B8','#DCE6F0','#F1EBD8','#C9D6E3','#E9D9A5'],22:['#E8B6C8','#B8D6E8','#F2E4B8','#C9E0C0','#E3C9E8'],23:['#FF5FA8','#35C4E8','#B6E83A','#FFC93A','#8A5CE8'],24:['#7A4A2C','#A0693C','#8E2F3A','#5E3A2A','#C99A5E'],25:['#F4F7F7','#D83A3A','#4FB5B0','#E9EFF0','#A6CFCB'],26:['#D94A3A','#4E9E4A','#F0A030','#E8D44A','#F3F0E4'],27:['#C8553D','#6AA84F','#E8B04A','#D9C05A','#B84A3A']};
 const WH_REACH={1:105,2:85,3:85,4:62,5:115,6:110,7:120,8:100,9:110,10:110,11:90,12:80,13:62,14:150,15:80,16:100,17:90,18:70,19:62,20:90,21:55,22:70,23:70,24:90,25:80,26:90,27:80};
-const WH_GOLF=[[1255,545,95,52],[262,610,80,46]];
 const WH_DIL=[779.7,972.6,88,62];
 const WH_RW=16,WH_L=196,WH_PX=46,WH_PY=236;
 let WHX=null,whHomes=null;
@@ -913,15 +912,17 @@ function whZoneAt(x,y){let best=1e18,bn=1;for(const l of D.lm){const r=WH_REACH[
 function whBuild(){
   if(WHX)return WHX;
   const X={segs:[],cells:[],bays:D.lm.map(l=>({n:l[0],x:l[3],y:l[4],name:l[1]}))};
-  const inGolf=(px,py,pad)=>WH_GOLF.some(g=>Math.pow((px-g[0])/(g[2]+pad),2)+Math.pow((py-g[1])/(g[3]+pad),2)<1);
+  /* the floor covers the same extent as the town map (1320 by 1700), every section sitting where its landmark does */
+  X.foot=new Path2D();X.foot.rect(0,0,1320,1700);
+  X.inFoot=()=>true;
   let ci=0;
   for(let x=24;x<1300;x+=WH_PX,ci++){const wide=ci%6===5;
     for(let ri=0,y=20;y<1690-WH_L+30;y+=WH_PY,ri++){
       const cx=x+WH_RW/2,cy=y+WH_L/2,z=whZoneAt(cx,cy);
-      X.cells.push([x-15,y-14,z,ci,ri]);
+      if(X.inFoot(cx,cy))X.cells.push([x-15,y-14,z,ci,ri]);
       if(wide)continue;
       if(Math.abs(cx-WH_DIL[0])<WH_DIL[2]+10&&y<WH_DIL[1]+WH_DIL[3]&&y+WH_L>WH_DIL[1]-WH_DIL[3])continue;
-      if(inGolf(cx,y,6)||inGolf(cx,cy,6)||inGolf(cx,y+WH_L,6))continue;
+      if(!(X.inFoot(cx,y+WH_L*.2)||X.inFoot(cx,cy)||X.inFoot(cx,y+WH_L*.8)))continue;
       X.segs.push([x,y,z,whHash(ci,ri,3)]);}}
   X.cellMap={};X.cells.forEach(c=>{X.cellMap[c[3]+','+c[4]]=c[2];});
   X.stars=[];for(let i=0;i<500;i++){const h=whHash(i,31,7),g=whHash(i,37,11);X.stars.push([-400+(h%2200),-400+(g%2500),.4+((h>>>9)%100)/100]);}
@@ -932,7 +933,7 @@ function whMakeHomes(){
   WH_KIDS.forEach(([n,t,fix])=>{
     if(fix){whHomes.push({n,t,x:fix[0],y:fix[1]});return;}
     let pt=null;for(let k=0;k<3000;k++){const x=50+R()*1220,y=60+R()*1580;if(seedTier(x,y)!==t)continue;
-      if(D.lm.some(l=>Math.hypot(l[3]-x,l[4]-y)<40)||(Math.abs(x-WH_DIL[0])<WH_DIL[2]+20&&Math.abs(y-WH_DIL[1])<WH_DIL[3]+20)||WH_GOLF.some(g=>Math.hypot(g[0]-x,g[1]-y)<70)||whHomes.some(h=>Math.hypot(h.x-x,h.y-y)<50))continue;pt=[x,y];break;}
+      if(D.lm.some(l=>Math.hypot(l[3]-x,l[4]-y)<40)||(Math.abs(x-WH_DIL[0])<WH_DIL[2]+20&&Math.abs(y-WH_DIL[1])<WH_DIL[3]+20)||whHomes.some(h=>Math.hypot(h.x-x,h.y-y)<50))continue;pt=[x,y];break;}
     if(pt)whHomes.push({n,t,x:pt[0],y:pt[1]});});
 }
 function whText(t,x,y,font,fill){ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.2;ctx.strokeStyle='rgba(8,8,12,.92)';ctx.strokeText(t,x,y);ctx.fillStyle=fill;ctx.fillText(t,x,y);}
@@ -944,9 +945,10 @@ function drawWarehouse(){
   ctx.fillStyle='#05040A';ctx.fillRect(0,0,cssW,cssH);
   X.stars.forEach(st=>{const q=W2S(st[0],st[1]);if(q[0]<0||q[1]<0||q[0]>cssW||q[1]>cssH)return;ctx.fillStyle='rgba(200,225,255,'+(.2+st[2]*.35)+')';const r=Math.max(.6,st[2]);ctx.fillRect(q[0],q[1],r,r);});
   ctx.save();ctx.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*V.x,dpr*V.y);
-  /* walls and floor */
-  ctx.save();ctx.shadowColor='rgba(120,255,200,.6)';ctx.shadowBlur=Math.max(8,22*z)*dpr;ctx.fillStyle='#2A2F34';ctx.fillRect(0,0,1320,1700);ctx.restore();
-  ctx.fillStyle='#2A2F34';ctx.fillRect(0,0,1320,1700);
+  /* the floor: the same extent as the town map */
+  ctx.save();ctx.shadowColor='rgba(120,255,200,.7)';ctx.shadowBlur=Math.max(8,22*z)*dpr;ctx.lineWidth=10;ctx.strokeStyle='rgba(140,255,205,.5)';ctx.stroke(X.foot);ctx.restore();
+  ctx.fillStyle='#2A2F34';ctx.fill(X.foot);
+  ctx.save();ctx.clip(X.foot);
   {const g=ctx.createRadialGradient(660,850,60,660,850,980);g.addColorStop(0,'rgba(120,150,130,.26)');g.addColorStop(1,'rgba(10,12,14,.5)');ctx.fillStyle=g;ctx.fillRect(0,0,1320,1700);}
   /* each section's floor, tinted by what it stores */
   X.cells.forEach(c=>{const sx=c[0]*z+V.x,sy=c[1]*z+V.y;if(sx>cssW||sy>cssH||sx+WH_PX*z<0||sy+WH_PY*z<0)return;ctx.globalAlpha=.27;ctx.fillStyle=WH_PAL[c[2]][0];ctx.fillRect(c[0],c[1],WH_PX,WH_PY);});
@@ -970,10 +972,6 @@ function drawWarehouse(){
   ctx.save();ctx.shadowColor='rgba(215,232,255,.8)';ctx.shadowBlur=Math.max(3,6*z)*dpr;
   for(let gy=40;gy<1700;gy+=112)for(let gx=34;gx<1320;gx+=92){const hh=whHash(gx,gy,7)%100;if(hh<16)continue;const q=W2S(gx,gy);if(q[0]<-30||q[1]<-30||q[0]>cssW+30||q[1]>cssH+30)continue;ctx.fillStyle=hh<26?'rgba(190,205,230,.12)':'rgba(236,246,255,.24)';ctx.fillRect(gx-14,gy-1.6,28,3.2);}
   ctx.restore();
-  /* two golf greens, laid out like turf rolls in the warehouse */
-  WH_GOLF.forEach(g=>{ctx.save();ctx.beginPath();ctx.ellipse(g[0],g[1],g[2],g[3],-.35,0,6.2832);ctx.clip();ctx.fillStyle='#1D6B3A';ctx.fillRect(g[0]-g[2],g[1]-g[3],g[2]*2,g[3]*2);ctx.fillStyle='rgba(130,225,150,.22)';for(let k=-12;k<12;k++)ctx.fillRect(g[0]+k*8,g[1]-g[3]-10,4,g[3]*2+20);ctx.restore();
-    ctx.beginPath();ctx.ellipse(g[0],g[1],g[2],g[3],-.35,0,6.2832);ctx.lineWidth=3;ctx.strokeStyle='#7BE0A0';ctx.stroke();
-    ctx.lineWidth=2;ctx.strokeStyle='#E8E4D0';ctx.beginPath();ctx.moveTo(g[0]+g[2]*.45,g[1]-g[3]*.1);ctx.lineTo(g[0]+g[2]*.45,g[1]-g[3]*.1-26);ctx.stroke();ctx.beginPath();ctx.moveTo(g[0]+g[2]*.45,g[1]-g[3]*.1-26);ctx.lineTo(g[0]+g[2]*.45+16,g[1]-g[3]*.1-20);ctx.lineTo(g[0]+g[2]*.45,g[1]-g[3]*.1-14);ctx.closePath();ctx.fillStyle='#D8453C';ctx.fill();});
   /* Dillons Distribution Center: the receiving floor, the heart of the warehouse */
   {const [dx,dy,hw,hh]=WH_DIL;const g=ctx.createRadialGradient(dx,dy,10,dx,dy,200);g.addColorStop(0,'rgba(255,196,60,.45)');g.addColorStop(1,'rgba(255,196,60,0)');ctx.fillStyle=g;ctx.fillRect(dx-210,dy-210,420,420);
    ctx.fillStyle='#1A1D21';ctx.fillRect(dx-hw,dy-hh,hw*2,hh*2);ctx.save();ctx.beginPath();ctx.rect(dx-hw,dy-hh,hw*2,hh*2);ctx.clip();ctx.strokeStyle='rgba(240,185,34,.5)';ctx.lineWidth=7;for(let k=-hh*2;k<hw*2+hh*2;k+=18){ctx.beginPath();ctx.moveTo(dx-hw+k,dy+hh);ctx.lineTo(dx-hw+k+hh*2,dy-hh);ctx.stroke();}ctx.restore();
@@ -981,6 +979,7 @@ function drawWarehouse(){
    for(let k=0;k<9;k++){const px=dx-hw+hw*2*(k+.5)/9;ctx.fillStyle='#EDE7D0';ctx.fillRect(px-5,dy+hh-6,10,6);ctx.fillStyle='#3A4048';ctx.fillRect(px-7,dy+hh+2,14,26);ctx.fillStyle=WH_PAL[14][k%5];ctx.fillRect(px-5,dy+hh+5,10,8);}
    for(let k=0;k<6;k++){ctx.fillStyle=WH_PAL[14][(k+1)%5];ctx.fillRect(dx-hw+12+k*26,dy-hh+10+((k*37)%24),16,13);}
    ctx.fillStyle='#F0B922';ctx.fillRect(dx-30,dy+8,9,6);ctx.fillRect(dx+34,dy-14,9,6);}
+  ctx.restore();
   ctx.restore();
   /* labels and markers stay in screen space so they read at any zoom */
   ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
