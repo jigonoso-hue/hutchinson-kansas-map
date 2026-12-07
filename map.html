@@ -344,7 +344,7 @@ canvas.dragging{cursor:grabbing}
     <div class="chips" id="chips" role="group" aria-label="Map overlays"><button class="chip" id="lyrWealth" type="button" aria-pressed="false">Wealth zones</button><button class="chip" id="lyrHood" type="button" aria-pressed="false">Neighborhoods</button><button class="chip" id="lyrCave" type="button" aria-pressed="false">Salt caves</button><button class="chip" id="lyrWh" type="button" aria-pressed="false" hidden>Warehouse</button><span class="lvlgrp" id="lvlRow" hidden><button class="chip" id="lvl1" type="button" aria-pressed="true">Level 1</button><button class="chip" id="lvl2" type="button" aria-pressed="false">Level 2</button></span></div>
     <div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">&minus;</button><button id="zfit" type="button" aria-label="Center the map" style="font-size:11px">Center</button></div>
     <div class="info" id="info" hidden></div>
-    <div class="wleg" id="whleg" hidden><span><i style="background:#C8553D"></i><b>Lower</b><em>: Gus, Bee</em></span><span><i style="background:#D8A93C"></i><b>Middle</b><em>: Lillian, Dita, Elle, Nicholas</em></span><span><i style="background:#7A5BD8"></i><b>Upper</b><em>: Xavier</em></span><span><i style="background:#F0B922"></i><b>Real light</b><em>: warm glow</em></span><span><button class="chip" id="whRe" type="button">Reroll homes</button></span></div>
+    <div class="wleg" id="whleg" hidden><span><i style="background:#C8553D"></i><b>Lower</b><em>: Gus, Bee</em></span><span><i style="background:#D8A93C"></i><b>Middle</b><em>: Lillian, Dita, Elle, Nicholas</em></span><span><i style="background:#7A5BD8"></i><b>Upper</b><em>: Xavier, at the golf course</em></span><span><i style="background:#F0B922"></i><b>Real light</b><em>: warm glow</em></span><span><button class="chip" id="whRe" type="button">Reroll homes</button></span></div>
     <div class="wleg" id="wleg" hidden><span><i style="background:#C8553D"></i><b>Poor</b><em>: hand-me-downs, bike, a job to buy anything</em></span><span><i style="background:#D8A93C"></i><b>Middle</b><em>: new clothes, an old phone, a beater car</em></span><span><i style="background:#7A5BD8"></i><b>Rich</b><em>: new car, new phone, more of everything</em></span><span><i style="background:none;width:14px;text-align:center;font-style:normal;line-height:10px">&#9873;</i><b>Golf course</b></span></div>
     <button class="keybtn" id="keyBtn" type="button" aria-expanded="false">Key</button>
     <div class="legend" id="legend" hidden><span><i style="background:var(--hwy)"></i>Highway</span><span><i style="background:var(--road-maj);border:1px solid var(--road-case)"></i>Main road</span><span><i style="background:var(--road-min)"></i>Street</span><span><i style="background:var(--bldg)"></i>Built-up block</span><span><i style="background:#E8A33D"></i>Slow traffic</span><span><i style="background:var(--route)"></i>Route</span><span><i class="f"></i>On foot after parking</span></div>
@@ -897,74 +897,129 @@ function drawCaves(){
 }
 
 
-/* ---------- warehouse overlay (DM only, open map.html#warehouse): the town as one endless warehouse; students\' homes sit in their income bracket ---------- */
-const WH_STOCK={1:['SUPPLY ROOM','Hall passes, pens, a fire extinguisher, a bell timer.'],2:['SPORTS GEAR','Pads, helmets, bats and rope.'],3:['RECORDS','Maps, blueprints and old documents.'],4:['LIGHT','Flares, lenses, magnesium and a headlamp. Real light.'],5:['COSTUMES AND PROPS','Disguises, stage lights and rigging.'],6:['HEAVY EQUIPMENT','Tarps, rope, tent poles and feed.'],7:['CARGO','Fuel, tools, tarps and chocks.'],8:['ANIMAL FEED','Feed, cages, rope and leashes.'],9:['BULK SALT','Salt for circles and wards.'],10:['LANDSCAPING','Shovels, hoses and sand.'],11:['SANDBAGS','Sandbags, cover and tarps.'],12:['HERBS AND GUIDES','Herbal remedies, field guides and binoculars.'],13:['REFERENCE','Maps, books and old newspapers.'],14:['RECEIVING','The heart of the warehouse. The loading dock opens onto nothing.'],15:['ELECTRONICS','Radios, batteries and cable.'],16:['REAL LIGHT','Projector bulbs and spotlights.'],17:['RETURNS AND SALVAGE','Damaged goods with odd side effects.'],18:['LIQUIDS','Water and solvents.'],19:['PAPERWORK','Labels, keys and name tags.'],20:['AUTO PARTS','Hubcaps, chains and tire irons.'],21:['DONATIONS','Candles, blankets and first aid. A safe place to rest.'],22:['HOUSEWARES','Bedding and kitchenware.'],23:['TOYS AND TOKENS','Skates for speed, and arcade tokens as currency.'],24:['FURNITURE','Fine furniture and luxury goods.'],25:['MEDICAL','First aid and meds.'],26:['GROCERY','Food and consumables.'],27:['GROCERY','Local goods and consumables.']};
-const WH_KIDS=[['Lillian','mid'],['Dita','mid'],['Elle','mid'],['Nicholas','mid'],['Xavier','rich'],['Gus','poor'],['Bee','poor']];
+/* ---------- warehouse overlay (DM only, open map.html#warehouse): an otherworldly, eldritch warehouse that ignores the town's roads ---------- */
+const WH_STOCK={1:['SUPPLY ROOM','Hall passes, pens, a fire extinguisher, a bell timer.'],2:['SPORTS GEAR','Pads, helmets, bats and rope.'],3:['RECORDS','Maps, blueprints and old documents.'],4:['LIGHT','Flares, lenses, magnesium and a headlamp. Real light.'],5:['COSTUMES AND PROPS','Disguises, stage lights and rigging.'],6:['HEAVY EQUIPMENT','Tarps, rope, tent poles and feed.'],7:['CARGO','Fuel, tools, tarps and chocks.'],8:['ANIMAL FEED','Feed, cages, rope and leashes.'],9:['BULK SALT','Salt for circles and wards.'],10:['THE FAIRWAY','Golf clubs, flags and a lot of unnaturally green turf.'],11:['SANDBAGS','Sandbags, cover and tarps.'],12:['HERBS AND GUIDES','Herbal remedies, field guides and binoculars.'],13:['REFERENCE','Maps, books and old newspapers.'],14:['RECEIVING','The heart of the warehouse. The loading dock opens onto nothing.'],15:['ELECTRONICS','Radios, batteries and cable.'],16:['REAL LIGHT','Projector bulbs and spotlights.'],17:['RETURNS AND SALVAGE','Damaged goods with odd side effects.'],18:['LIQUIDS','Water and solvents.'],19:['PAPERWORK','Labels, keys and name tags.'],20:['AUTO PARTS','Hubcaps, chains and tire irons.'],21:['DONATIONS','Candles, blankets and first aid. A safe place to rest.'],22:['HOUSEWARES','Bedding and kitchenware.'],23:['TOYS AND TOKENS','Skates for speed, and arcade tokens as currency.'],24:['FURNITURE','Fine furniture and luxury goods.'],25:['MEDICAL','First aid and meds.'],26:['GROCERY','Food and consumables.'],27:['GROCERY','Local goods and consumables.']};
+const WH_KIDS=[['Lillian','mid'],['Dita','mid'],['Elle','mid'],['Nicholas','mid'],['Xavier','rich',[1168,452]],['Gus','poor'],['Bee','poor']];
 const WH_COL={poor:'#C8553D',mid:'#D8A93C',rich:'#7A5BD8'};
-let whRack=null,whNoise=null,whHomes=null,whSigns=null;
-function whHash(a,b,c){let h=(Math.imul(a|0,73856093)^Math.imul(b|0,19349663)^Math.imul(c|0,83492791))>>>0;h^=h>>>13;h=Math.imul(h,1274126177)>>>0;return h^(h>>>16);}
-function buildWhRack(){
-  if(whRack||!grid)return;
-  whRack=document.createElement('canvas');whRack.width=GW;whRack.height=GH;const x=whRack.getContext('2d');const img=x.createImageData(GW,GH);
-  const PAL=[[181,139,90],[161,120,72],[46,93,168],[178,58,58],[217,185,60],[124,135,148],[216,212,200],[196,150,98]];
-  for(let i=0;i<grid.n;i++){if(!grid.B[i])continue;const cx=i%GW,cy=(i/GW)|0;
-    let c;if(cx%9===0||cy%7===0)c=[43,46,51];else{const h=whHash((cx/3)|0,(cy/2)|0,grid.comp[i]),p=PAL[(h>>>0)%PAL.length];const sh=(cx%3===2||cy%2===1)?.82:1;c=[p[0]*sh,p[1]*sh,p[2]*sh];}
-    img.data[i*4]=c[0];img.data[i*4+1]=c[1];img.data[i*4+2]=c[2];img.data[i*4+3]=255;}
-  x.putImageData(img,0,0);
+const WH_PAL=['#B58B5A','#A17848','#2E5DA8','#B23A3A','#D9B93C','#7C8794','#D8D4C8','#C49662'];
+let WHX=null,whHomes=null;
+function whHash(a,b,c){let h=(Math.imul(a|0,73856093)^Math.imul(b|0,19349663)^Math.imul(c|0,83492791))>>>0;h^=h>>>13;h=Math.imul(h,1274126177)>>>0;return (h^(h>>>16))>>>0;}
+function whBuild(){
+  if(WHX)return WHX;
+  const mx=m=>m?(x=>1320-x):(x=>x);
+  const fore=m=>{const f=mx(m),p=new Path2D();p.moveTo(f(612),795);p.bezierCurveTo(f(430),740,f(170),560,f(48),300);p.bezierCurveTo(f(190),250,f(400),270,f(572),455);p.bezierCurveTo(f(600),560,f(612),680,f(612),795);p.closePath();return p;};
+  const hind=m=>{const f=mx(m),p=new Path2D();p.moveTo(f(612),905);p.bezierCurveTo(f(430),930,f(200),1100,f(110),1330);p.bezierCurveTo(f(260),1420,f(470),1400,f(590),1230);p.bezierCurveTo(f(604),1130,f(612),1020,f(612),905);p.closePath();return p;};
+  const ell=(cx,cy,rx,ry,rot)=>{const p=new Path2D();p.ellipse(cx,cy,rx,ry,rot||0,0,6.2832);return p;};
+  const X={foreL:fore(0),foreR:fore(1),hindL:hind(0),hindR:hind(1),thorax:ell(660,850,66,170),abdomen:ell(660,1230,56,250),head:ell(660,515,54,54),neck:ell(660,620,30,90),fair:ell(1150,440,115,44,-.52)};
+  X.all=[X.foreL,X.foreR,X.hindL,X.hindR,X.thorax,X.abdomen,X.head,X.neck];
+  X.union=new Path2D();X.all.forEach(p=>X.union.addPath(p));
+  X.zone={poor:[X.hindL,X.hindR,X.abdomen],mid:[X.foreL,X.foreR,X.thorax],rich:[X.fair]};
+  const tmp=document.createElement('canvas').getContext('2d');
+  const inP=(p,x,y)=>tmp.isPointInPath(p,x,y);
+  const inZ=(t,x,y)=>X.zone[t].some(p=>inP(p,x,y));
+  X.eyes=[[330,520],[990,520],[270,1190],[1050,1190]];
+  /* racks fan out from each wing root */
+  X.racks=[];
+  [[X.foreL,612,795],[X.foreR,708,795],[X.hindL,612,905],[X.hindR,708,905]].forEach(([p,ox,oy],wi)=>{
+    for(let a=0;a<360;a+=5)for(let r=64;r<820;r+=15){if(((r-64)/15|0)%8===7)continue;const ang=a*Math.PI/180,x=ox+Math.cos(ang)*r,y=oy+Math.sin(ang)*r;
+      if(!inP(p,x,y)||X.eyes.some(e=>Math.hypot(e[0]-x,e[1]-y)<92)||inP(X.fair,x,y))continue;
+      const h=whHash(a,r,wi);X.racks.push([x,y,ang+Math.PI/2,Math.max(8,r*5*Math.PI/180*.64),h%8]);}});
+  /* bays: where each landmark's stock sits (seeded so the layout never changes) */
+  const R=rng32(777),bays=[];
+  const put=(n,x,y)=>{bays.push({n,x,y,name:(D.lm.find(l=>l[0]===n)||[0,'Place'])[1]});};
+  put(14,660,850);put(4,330,520);put(16,990,520);put(10,1105,418);
+  const wl=[[X.foreL,612,795,[1,2,3,13,6]],[X.foreR,708,795,[5,25,12,24]],[X.hindL,612,905,[20,22,23,17,19,21,26]],[X.hindR,708,905,[7,8,9,11,15,18,27]]];
+  wl.forEach(([p,ox,oy,list])=>{list.forEach(n=>{let best=null;for(let t=0;t<900;t++){const ang=R()*6.2832,r=120+R()*600,x=ox+Math.cos(ang)*r,y=oy+Math.sin(ang)*r;
+    if(![[0,0],[14,0],[-14,0],[0,14],[0,-14]].every(o=>inP(p,x+o[0],y+o[1])))continue;
+    if(bays.some(b=>Math.hypot(b.x-x,b.y-y)<92)||Math.hypot(x-660,y-850)<130||inP(X.fair,x,y))continue;
+    if(n===24&&Math.hypot(x-1150,y-440)>300)continue;best=[x,y];break;}
+    if(!best){const f=p===X.foreL||p===X.foreR;best=[ox+(p===X.foreR||p===X.hindR?1:-1)*(150+R()*200),oy+(f?-1:1)*(80+R()*220)];}
+    put(n,best[0],best[1]);});});
+  X.bays=bays;X.inP=inP;X.inZ=inZ;
+  /* stars in the void */
+  X.stars=[];for(let i=0;i<900;i++){const h=whHash(i,31,7),g=whHash(i,37,11);X.stars.push([-500+(h%2600),-500+(g%2800),.4+((h>>>9)%100)/100,(g>>>7)%5]);}
+  WHX=X;return X;
 }
-function buildWhHomes(){
-  buildGrid();buildWealth();if(!grid||!wzCv)return;
-  const px=wzCv.getContext('2d').getImageData(0,0,GW,GH).data,cand={poor:[],mid:[],rich:[]};
-  const keep=D.lm.map(l=>[l[3],l[4]]);
-  for(let i=0;i<grid.n;i++){if(!grid.B[i]||!px[i*4+3])continue;const t=px[i*4+2]>180?'rich':(px[i*4+1]>140?'mid':'poor');
-    const wx=(i%GW)*G+G/2,wy=((i/GW)|0)*G+G/2;let ok=true;for(const k of keep){if(Math.abs(k[0]-wx)<32&&Math.abs(k[1]-wy)<32){ok=false;break;}}
-    if(Math.abs(wx-779.7)<70&&Math.abs(wy-972.6)<50)ok=false;if(ok)cand[t].push([wx,wy]);}
-  const R=rng32(store.whSeed||2004);whHomes=[];
-  WH_KIDS.forEach(([n,t])=>{const L=cand[t];if(!L.length)return;let pt=null;for(let k=0;k<400;k++){const c=L[(R()*L.length)|0];if(whHomes.every(h=>Math.hypot(h.x-c[0],h.y-c[1])>42)){pt=c;break;}}if(!pt)pt=L[(R()*L.length)|0];whHomes.push({n,t,x:pt[0],y:pt[1]});});
+function whMakeHomes(){
+  const X=whBuild(),R=rng32(store.whSeed||2004);whHomes=[];
+  WH_KIDS.forEach(([n,t,fix])=>{
+    if(fix){whHomes.push({n,t,x:fix[0],y:fix[1]});return;}
+    let pt=null;for(let k=0;k<2000;k++){const x=70+R()*1180,y=250+R()*1240;if(!X.inZ(t,x,y))continue;
+      if(X.bays.some(b=>Math.hypot(b.x-x,b.y-y)<48)||X.eyes.some(e=>Math.hypot(e[0]-x,e[1]-y)<100)||Math.hypot(x-660,y-850)<130||whHomes.some(h=>Math.hypot(h.x-x,h.y-y)>=0&&Math.hypot(h.x-x,h.y-y)<46))continue;pt=[x,y];break;}
+    if(pt)whHomes.push({n,t,x:pt[0],y:pt[1]});});
 }
-function whText(t,x,y,font,fill){ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.2;ctx.strokeStyle='rgba(12,14,18,.92)';ctx.strokeText(t,x,y);ctx.fillStyle=fill;ctx.fillText(t,x,y);}
+function whText(t,x,y,font,fill){ctx.font=font;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=3.2;ctx.strokeStyle='rgba(8,8,12,.92)';ctx.strokeText(t,x,y);ctx.fillStyle=fill;ctx.fillText(t,x,y);}
+function whBayAt(sx,sy){const X=whBuild();let best=null,bd=1e9;X.bays.forEach(b=>{const q=W2S(b.x,b.y),d=Math.hypot(q[0]-sx,q[1]-sy);if(d<20&&d<bd){bd=d;best=b;}});return best;}
 function drawWarehouse(){
-  buildGrid();buildWealth();buildWhRack();if(!whHomes)buildWhHomes();
-  const z=V.s;
-  ctx.fillStyle='#74797E';ctx.globalAlpha=.98;ctx.fillRect(0,0,cssW,cssH);ctx.globalAlpha=1;
-  if(!whNoise){const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d');for(let i=0;i<700;i++){const r=whHash(i,3,9)/4294967296;x.fillStyle='rgba(0,0,0,'+(r*.1)+')';x.fillRect((whHash(i,5,1)>>>0)%96,(whHash(i,7,2)>>>0)%96,1+r*2,1+r*2);}for(let i=0;i<300;i++){x.fillStyle='rgba(255,255,255,.05)';x.fillRect((whHash(i,11,3)>>>0)%96,(whHash(i,13,4)>>>0)%96,2,1);}whNoise=ctx.createPattern(c,'repeat');}
-  if(whNoise){ctx.fillStyle=whNoise;ctx.fillRect(0,0,cssW,cssH);}
-  ctx.lineWidth=1;ctx.strokeStyle='rgba(0,0,0,.13)';ctx.beginPath();
-  for(let gx=0;gx<=D.W;gx+=110){const a=W2S(gx,0),b=W2S(gx,D.H);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}
-  for(let gy=0;gy<=D.H;gy+=110){const a=W2S(0,gy),b=W2S(D.W,gy);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}
-  ctx.stroke();
-  if(wzCv){ctx.globalAlpha=.36;ctx.imageSmoothingEnabled=true;ctx.drawImage(wzCv,V.x,V.y,GW*G*V.s,GH*G*V.s);ctx.globalAlpha=1;}
-  poly(D.park,true);ctx.fillStyle='rgba(235,235,225,.10)';ctx.fill('evenodd');ctx.lineWidth=1.4;ctx.setLineDash([4,5]);ctx.strokeStyle='rgba(212,167,44,.75)';ctx.stroke();ctx.setLineDash([]);
-  poly(D.water,true);ctx.fillStyle='#1E242A';ctx.fill('evenodd');ctx.lineWidth=2;ctx.setLineDash([9,6]);ctx.strokeStyle='#D4A72C';ctx.stroke();ctx.setLineDash([]);
-  if(whRack){ctx.imageSmoothingEnabled=false;ctx.drawImage(whRack,V.x,V.y,GW*G*V.s,GH*G*V.s);ctx.imageSmoothingEnabled=true;}
-  const wmin=Math.max(.8,Math.min(5,2.0*z)),wmaj=Math.max(2.8,Math.min(10,6.5*z)),whw=Math.max(5,Math.min(14,10.5*z));
-  strokeEdges(0,wmin+1,wmin,'#B38F28','#33383D');
-  strokeEdges(1,wmaj+2.4,wmaj,'#D9B12F','#2A2E33');
-  strokeEdges(2,whw+3,whw*.7,'#E3BB33','#24272B');
-  ctx.save();ctx.setLineDash([Math.max(5,9*z),Math.max(5,9*z)]);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=Math.max(.8,1.1*z);ctx.beginPath();
-  for(const e of E){if(e.cls<1)continue;for(let i=0;i<e.pts.length;i++){const q=W2S(e.pts[i][0],e.pts[i][1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}}
-  ctx.stroke();ctx.restore();
-  /* overhead fluorescent tubes */
-  ctx.save();ctx.shadowColor='rgba(215,232,255,.9)';ctx.shadowBlur=Math.max(3,7*z);
-  for(let gy=35;gy<D.H;gy+=70)for(let gx=35;gx<D.W;gx+=70){const h=(whHash(gx,gy,7)>>>0)%100;if(h<14)continue;const q=W2S(gx,gy);if(q[0]<-30||q[1]<-30||q[0]>cssW+30||q[1]>cssH+30)continue;ctx.fillStyle=h<24?'rgba(190,205,230,.18)':'rgba(236,246,255,.34)';const w=Math.max(6,26*z),hh=Math.max(1.4,3.2*z);ctx.fillRect(q[0]-w/2,q[1]-hh/2,w,hh);}
+  const X=whBuild();if(!whHomes)whMakeHomes();
+  const z=V.s,sc=dpr;
+  /* the void */
+  ctx.fillStyle='#05040A';ctx.fillRect(0,0,cssW,cssH);
+  {const c=W2S(660,850),g=ctx.createRadialGradient(c[0],c[1],20,c[0],c[1],900*z);g.addColorStop(0,'rgba(60,150,110,.22)');g.addColorStop(.5,'rgba(60,40,110,.16)');g.addColorStop(1,'rgba(5,4,10,0)');ctx.fillStyle=g;ctx.fillRect(0,0,cssW,cssH);}
+  X.stars.forEach(st=>{const q=W2S(st[0],st[1]);if(q[0]<0||q[1]<0||q[0]>cssW||q[1]>cssH)return;ctx.fillStyle=st[3]?'rgba(220,230,255,'+(.25+st[2]*.45)+')':'rgba(190,255,225,'+(.2+st[2]*.4)+')';const r=Math.max(.6,st[2]*1.1);ctx.fillRect(q[0],q[1],r,r);});
+  /* everything below is in world coordinates */
+  ctx.save();ctx.setTransform(dpr*V.s,0,0,dpr*V.s,dpr*V.x,dpr*V.y);
+  /* platform rim, then floor */
+  ctx.save();ctx.shadowColor='rgba(120,255,200,.75)';ctx.shadowBlur=Math.max(10,28*z)*dpr;ctx.lineWidth=14;ctx.strokeStyle='rgba(140,255,205,.55)';X.all.forEach(p=>ctx.stroke(p));ctx.restore();
+  ctx.fillStyle='#252A2F';X.all.forEach(p=>ctx.fill(p));
+  ctx.save();ctx.clip(X.union);
+  {const g=ctx.createRadialGradient(660,850,40,660,850,700);g.addColorStop(0,'rgba(120,150,130,.30)');g.addColorStop(1,'rgba(20,24,28,0)');ctx.fillStyle=g;ctx.fillRect(0,0,1320,1700);}
+  ctx.lineWidth=.9;ctx.strokeStyle='rgba(0,0,0,.35)';ctx.beginPath();for(let gx=0;gx<=1320;gx+=110){ctx.moveTo(gx,0);ctx.lineTo(gx,1700);}for(let gy=0;gy<=1700;gy+=110){ctx.moveTo(0,gy);ctx.lineTo(1320,gy);}ctx.stroke();
+  /* income brackets, painted on the floor */
+  ctx.globalAlpha=.16;['poor','mid','rich'].forEach(t=>{ctx.fillStyle=WH_COL[t];X.zone[t].forEach(p=>ctx.fill(p));});ctx.globalAlpha=1;
+  /* aisles: veins and ring lanes */
+  ctx.setLineDash([9,8]);ctx.lineWidth=1.3;ctx.strokeStyle='rgba(217,177,47,.55)';
+  [[612,795],[708,795],[612,905],[708,905]].forEach(([ox,oy])=>{ctx.beginPath();for(let a=0;a<360;a+=20){const ang=a*Math.PI/180;ctx.moveTo(ox+Math.cos(ang)*50,oy+Math.sin(ang)*50);ctx.lineTo(ox+Math.cos(ang)*900,oy+Math.sin(ang)*900);}for(let k=0;k<7;k++){const r=64+15*(8*k+7)-7;ctx.moveTo(ox+r,oy);ctx.arc(ox,oy,r,0,6.2832);}ctx.stroke();});
+  ctx.setLineDash([]);
+  /* racks */
+  const big=z>2.2;
+  X.racks.forEach(rk=>{const q=W2S(rk[0],rk[1]);if(q[0]<-60||q[1]<-60||q[0]>cssW+60||q[1]>cssH+60)return;ctx.save();ctx.translate(rk[0],rk[1]);ctx.rotate(rk[2]);ctx.fillStyle='#14171B';ctx.fillRect(-rk[3]/2,-4,rk[3],8);ctx.fillStyle=WH_PAL[rk[4]];ctx.fillRect(-rk[3]/2+.8,-3,rk[3]-1.6,6);
+    if(big){ctx.fillStyle='rgba(0,0,0,.35)';const n=Math.max(2,Math.round(rk[3]/7));for(let i=1;i<n;i++)ctx.fillRect(-rk[3]/2+rk[3]*i/n-.4,-3,.8,6);}ctx.restore();});
+  /* the spine: main aisle through head, thorax and abdomen */
+  ctx.fillStyle='#16191D';ctx.fillRect(644,470,32,1030);ctx.setLineDash([10,9]);ctx.lineWidth=1.4;ctx.strokeStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.moveTo(660,470);ctx.lineTo(660,1500);ctx.stroke();ctx.setLineDash([]);
+  ctx.lineWidth=2;ctx.strokeStyle='#D9B12F';ctx.beginPath();ctx.moveTo(644,470);ctx.lineTo(644,1500);ctx.moveTo(676,470);ctx.lineTo(676,1500);ctx.stroke();
   ctx.restore();
-  /* real light: warm glow, not fluorescent */
-  [[519,869.4],[1238,1622]].forEach(p=>{const q=W2S(p[0],p[1]),r=Math.max(40,95*z);const g=ctx.createRadialGradient(q[0],q[1],2,q[0],q[1],r);g.addColorStop(0,'rgba(255,205,120,.75)');g.addColorStop(.5,'rgba(255,190,100,.28)');g.addColorStop(1,'rgba(255,190,100,0)');ctx.fillStyle=g;ctx.fillRect(q[0]-r,q[1]-r,r*2,r*2);});
-  /* aisle signs */
-  if(!whSigns){whSigns=[];let k=0,n=0;for(const e of E){if(e.cls!==1||e.pts.length<2)continue;if(k++%26)continue;const m=e.pts[(e.pts.length/2)|0];whSigns.push([m[0],m[1],1+((whHash(n++,5,5)>>>0)%40)]);}}
-  if(z>1.15)whSigns.forEach(sg=>{const q=W2S(sg[0],sg[1]);if(q[0]<0||q[1]<0||q[0]>cssW||q[1]>cssH)return;ctx.beginPath();ctx.roundRect(q[0]-22,q[1]-8,44,16,3);ctx.fillStyle='#1F6B45';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#E9F3EC';ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 9px IBM Plex Sans,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('AISLE '+sg[2],q[0],q[1]+.5);});
-  /* Dillons Distribution Center: receiving, the heart of the warehouse */
-  {const d=W2S(779.7,972.6),dw=96*z,dh=58*z;const r=Math.max(60,dw*1.2);const g=ctx.createRadialGradient(d[0],d[1],4,d[0],d[1],r);g.addColorStop(0,'rgba(255,196,60,.55)');g.addColorStop(1,'rgba(255,196,60,0)');ctx.fillStyle=g;ctx.fillRect(d[0]-r,d[1]-r,r*2,r*2);
-   ctx.save();ctx.beginPath();ctx.roundRect(d[0]-dw/2,d[1]-dh/2,dw,dh,3);ctx.fillStyle='#1A1D21';ctx.fill();ctx.clip();ctx.strokeStyle='rgba(240,185,34,.55)';ctx.lineWidth=Math.max(2,5*z);for(let k=-dh;k<dw+dh;k+=Math.max(9,14*z)){ctx.beginPath();ctx.moveTo(d[0]-dw/2+k,d[1]+dh/2);ctx.lineTo(d[0]-dw/2+k+dh,d[1]-dh/2);ctx.stroke();}ctx.restore();
-   ctx.beginPath();ctx.roundRect(d[0]-dw/2,d[1]-dh/2,dw,dh,3);ctx.lineWidth=Math.max(2,3.5*z);ctx.strokeStyle='#F0B922';ctx.stroke();
-   for(let k=0;k<7;k++){const dx=d[0]-dw/2+dw*(k+.6)/7.2;ctx.fillStyle='#EDE7D0';ctx.fillRect(dx-Math.max(1.5,3*z),d[1]+dh/2-Math.max(2,4*z),Math.max(3,6*z),Math.max(3,5*z));}
-   if(z>.4&&z<=.8)whText('DILLONS',d[0],d[1]-dh/2-9,'700 10px IBM Plex Sans,system-ui,sans-serif','#FFE08A');if(z>.8){whText('DILLONS DISTRIBUTION CENTER',d[0],d[1]-dh/2-10,'700 '+Math.round(Math.max(9,Math.min(15,11*Math.max(z,1))))+'px IBM Plex Sans,system-ui,sans-serif','#FFE08A');whText('RECEIVING',d[0],d[1]+dh/2+11,'600 10px IBM Plex Sans,system-ui,sans-serif','#F5F0DC');}}
-  /* what each place stores */
-  if(z>.75)D.lm.forEach(l=>{const st=WH_STOCK[l[0]];if(!st||l[0]===14)return;const q=W2S(l[3],l[4]);if(q[0]<-40||q[1]<-20||q[0]>cssW+40||q[1]>cssH+20)return;whText(st[0],q[0],q[1]+(z>1.7?31:16),'700 9.5px IBM Plex Sans,system-ui,sans-serif','#FFD25A');});
-  /* the students' homes: random, inside their income bracket */
+  /* eyespots on the wings: giant rings, the moth watching from above */
+  X.eyes.forEach(e=>{[[78,'#C9A227'],[68,'#14161A'],[56,'#8E2A2A'],[36,'#2D4F8F'],[16,'#050608']].forEach(([r,c])=>{ctx.beginPath();ctx.arc(e[0],e[1],r,0,6.2832);ctx.fillStyle=c;ctx.fill();});ctx.beginPath();ctx.arc(e[0]-6,e[1]-6,5,0,6.2832);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fill();});
+  /* antennae: long conveyors off into the dark */
+  ctx.lineCap='round';[0,1].forEach(m=>{const f=m?(x=>1320-x):(x=>x);ctx.beginPath();ctx.moveTo(f(640),470);ctx.bezierCurveTo(f(600),380,f(520),300,f(430),140);ctx.lineWidth=7;ctx.strokeStyle='#14171B';ctx.stroke();ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.strokeStyle='#D9B12F';ctx.stroke();ctx.setLineDash([]);
+    const g=ctx.createRadialGradient(f(430),140,2,f(430),140,40);g.addColorStop(0,'rgba(190,255,230,.9)');g.addColorStop(1,'rgba(190,255,230,0)');ctx.fillStyle=g;ctx.fillRect(f(430)-40,100,80,80);});
+  /* the clock with no hands, under the heart of the warehouse */
+  ctx.beginPath();ctx.arc(660,850,122,0,6.2832);ctx.fillStyle='#101317';ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='#C9A227';ctx.stroke();
+  for(let k=0;k<12;k++){const a=k*Math.PI/6;ctx.beginPath();ctx.moveTo(660+Math.cos(a)*108,850+Math.sin(a)*108);ctx.lineTo(660+Math.cos(a)*118,850+Math.sin(a)*118);ctx.lineWidth=3;ctx.strokeStyle='#C9A227';ctx.stroke();}
+  /* Dillons Distribution Center: the heart */
+  {const g=ctx.createRadialGradient(660,850,10,660,850,230);g.addColorStop(0,'rgba(255,196,60,.5)');g.addColorStop(1,'rgba(255,196,60,0)');ctx.fillStyle=g;ctx.fillRect(430,620,460,460);
+   const w=118,h=68,x0=660-w/2,y0=850-h/2;ctx.save();ctx.beginPath();ctx.roundRect(x0,y0,w,h,4);ctx.fillStyle='#1A1D21';ctx.fill();ctx.clip();ctx.strokeStyle='rgba(240,185,34,.6)';ctx.lineWidth=6;for(let k=-h;k<w+h;k+=15){ctx.beginPath();ctx.moveTo(x0+k,y0+h);ctx.lineTo(x0+k+h,y0);ctx.stroke();}ctx.restore();
+   ctx.beginPath();ctx.roundRect(x0,y0,w,h,4);ctx.lineWidth=4;ctx.strokeStyle='#F0B922';ctx.stroke();
+   for(let k=0;k<7;k++){ctx.fillStyle='#EDE7D0';ctx.fillRect(x0+w*(k+.6)/7.2-3,y0+h-5,6,5);}}
+  /* the fairway: a patch of impossible green turf */
+  ctx.save();ctx.clip(X.fair);ctx.fillStyle='#1D6B3A';ctx.fillRect(1000,330,320,220);ctx.fillStyle='rgba(120,220,140,.22)';for(let k=0;k<30;k++)ctx.fillRect(1000+k*11,330,5,220);ctx.restore();
+  ctx.lineWidth=3;ctx.strokeStyle='#7BE0A0';ctx.stroke(X.fair);
+  ctx.lineWidth=2.4;ctx.strokeStyle='#E8E4D0';ctx.beginPath();ctx.moveTo(1218,455);ctx.lineTo(1218,420);ctx.stroke();ctx.beginPath();ctx.moveTo(1218,420);ctx.lineTo(1238,428);ctx.lineTo(1218,436);ctx.closePath();ctx.fillStyle='#D8453C';ctx.fill();
+  /* the loading dock opens onto nothing */
+  {const g=ctx.createLinearGradient(0,1480,0,1640);g.addColorStop(0,'rgba(255,240,190,.55)');g.addColorStop(1,'rgba(255,240,190,0)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(612,1486);ctx.lineTo(708,1486);ctx.lineTo(760,1650);ctx.lineTo(560,1650);ctx.closePath();ctx.fill();
+   [-40,0,40].forEach(dx=>{ctx.fillStyle='#EDE7D0';ctx.fillRect(660+dx-14,1478,28,10);});}
+  ctx.restore();
+  /* labels, markers and signs are drawn in screen space so they stay readable */
+  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+  /* real light glows at the light bays */
+  X.bays.filter(b=>b.n===4||b.n===16).forEach(b=>{const q=W2S(b.x,b.y),r=Math.max(40,110*z);const g=ctx.createRadialGradient(q[0],q[1],2,q[0],q[1],r);g.addColorStop(0,'rgba(255,205,120,.8)');g.addColorStop(.5,'rgba(255,190,100,.28)');g.addColorStop(1,'rgba(255,190,100,0)');ctx.fillStyle=g;ctx.fillRect(q[0]-r,q[1]-r,r*2,r*2);});
+  /* four exit signs, four directions */
+  if(z>.55)[[500,850,'←'],[820,850,'→'],[660,690,'↑'],[660,1010,'↓']].forEach(([x,y,ar])=>{const q=W2S(x,y);ctx.beginPath();ctx.roundRect(q[0]-17,q[1]-8,34,16,3);ctx.fillStyle='#1F6B45';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#E9F3EC';ctx.stroke();ctx.fillStyle='#fff';ctx.font='700 9px IBM Plex Sans,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('EXIT '+ar,q[0],q[1]+.5);});
+  if(z>.8){let q=W2S(660,1530);whText('LOADING DOCK',q[0],q[1],'700 10px IBM Plex Sans,system-ui,sans-serif','#F5F0DC');if(z>1.1){q=W2S(660,1548);whText('opens onto nothing',q[0],q[1],'italic 600 10px IBM Plex Sans,system-ui,sans-serif','#B9C7D8');}}
+  /* Dillons label */
+  {const d=W2S(660,850);if(z>.4&&z<=.8)whText('DILLONS',d[0],d[1]-48*z-8,'700 10px IBM Plex Sans,system-ui,sans-serif','#FFE08A');if(z>.8){whText('DILLONS DISTRIBUTION CENTER',d[0],d[1]-48*z-10,'700 '+Math.round(Math.max(9,Math.min(15,11*Math.max(z,1))))+'px IBM Plex Sans,system-ui,sans-serif','#FFE08A');whText('RECEIVING',d[0],d[1]+48*z+10,'600 10px IBM Plex Sans,system-ui,sans-serif','#F5F0DC');}}
+  /* bays: numbered markers like the real map, with what each one stores */
+  X.bays.forEach(b=>{const q=W2S(b.x,b.y);if(q[0]<-60||q[1]<-30||q[0]>cssW+60||q[1]>cssH+30)return;const st=WH_STOCK[b.n];
+    if(b.n!==14){ctx.beginPath();ctx.arc(q[0],q[1],9,0,6.2832);ctx.fillStyle='#C79A36';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();ctx.fillStyle='#14284B';ctx.font='700 10px IBM Plex Sans,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(b.n),q[0],q[1]+.5);}
+    else{ctx.beginPath();ctx.arc(q[0],q[1],10,0,6.2832);ctx.fillStyle='#C79A36';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();ctx.fillStyle='#14284B';ctx.font='700 10px IBM Plex Sans,system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('14',q[0],q[1]+.5);}
+    if(b.n!==14&&z>.75&&st)whText(st[0],q[0],q[1]+16,'700 9.5px IBM Plex Sans,system-ui,sans-serif','#FFD25A');
+    if(b.n!==14&&z>1.6)whText(b.name,q[0],q[1]+29,'500 11.5px IBM Plex Sans,system-ui,sans-serif','#F4EFE0');});
+  /* the students' homes: random inside their income bracket, Xavier at the golf course */
   (whHomes||[]).forEach(h=>{const q=W2S(h.x,h.y);if(q[0]<-40||q[1]<-30||q[0]>cssW+40||q[1]>cssH+30)return;const s=Math.max(9,Math.min(17,12*Math.max(z,.8)));
     ctx.beginPath();ctx.moveTo(q[0]-s*.62,q[1]);ctx.lineTo(q[0],q[1]-s*.62);ctx.lineTo(q[0]+s*.62,q[1]);ctx.lineTo(q[0]+s*.48,q[1]);ctx.lineTo(q[0]+s*.48,q[1]+s*.55);ctx.lineTo(q[0]-s*.48,q[1]+s*.55);ctx.lineTo(q[0]-s*.48,q[1]);ctx.closePath();ctx.fillStyle=WH_COL[h.t];ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle='#0E1013';ctx.stroke();
     whText(h.n.toUpperCase(),q[0],q[1]+s*.55+9,'700 10.5px IBM Plex Sans,system-ui,sans-serif','#FFF4D0');});
+  ctx.restore();
 }
 
 /* ---------- campus close-up: appears when you zoom in on the school block ---------- */
@@ -1351,6 +1406,7 @@ function safe(fn){ctx.save();try{fn();}catch(e){try{console.warn('layer failed',
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cssW,cssH);
   ctx.fillStyle=colors.land;ctx.fillRect(0,0,cssW,cssH);
+  if(store.wh){safe(drawWarehouse);return;}
   const z=V.s;
   const wmin=Math.max(.8,Math.min(5,2.0*z)),wmaj=Math.max(2.8,Math.min(10,6.5*z)),whw=Math.max(5,Math.min(14,10.5*z));
   withoutGolfZone(()=>{
@@ -1378,7 +1434,6 @@ function draw(){
   if(store.wealth)safe(drawWealthLabels);
   if(store.hood)safe(drawHoodLabels);
   if(store.caves)safe(drawCaves);
-  if(store.wh)safe(drawWarehouse);
   safe(drawRoute);
   if(store.kwik&&!store.caves)places.filter(p=>p.kind==='kw').forEach(marker);
   const shownLm=places.filter(p=>p.kind==='lm'&&(!store.caves||(p.num===9&&store.level!==2)));
@@ -1430,7 +1485,7 @@ $('zin').onclick=()=>zoomAt(1.5,cssW/2,cssH/2);$('zout').onclick=()=>zoomAt(1/1.
 
 function hit(sx,sy){let best=null,bd=1e9;const cand=[...places.filter(p=>p.kind==='lm'),...pins,...(temp?[temp]:[]),...(store.kwik?places.filter(p=>p.kind==='kw'):[])];
   cand.forEach(p=>{const q=W2S(p.x,p.y);const oy=p.kind==='pin'||p.kind==='temp'?-12:0;const d=Math.hypot(q[0]-sx,q[1]+oy-sy);if(d<16&&d<bd){bd=d;best=p;}});return best;}
-function onTap(sx,sy){const h=hit(sx,sy);if(h){select(h,false);if(h.kind==='kw')openKeypad(h);return;}
+function onTap(sx,sy){if(store.wh){const b=whBayAt(sx,sy),el=$('info');if(b){const st=WH_STOCK[b.n]||['',''];selected=null;document.body.classList.add('info-open');el.hidden=false;el.innerHTML='<button class="x" id="ix" type="button" aria-label="Close">&times;</button><h3>'+esc(b.name)+'</h3><p class="tier"><i style="background:#C79A36"></i>'+esc(st[0])+'</p><p>'+esc(st[1])+'</p>';$('ix').onclick=()=>{el.hidden=true;document.body.classList.remove('info-open');};}else{el.hidden=true;document.body.classList.remove('info-open');}return;}const h=hit(sx,sy);if(h){select(h,false);if(h.kind==='kw')openKeypad(h);return;}
   const wx=(sx-V.x)/V.s,wy=(sy-V.y)/V.s;if(wx<0||wy<0||wx>D.W||wy>D.H)return;
   const hd=store.hood?hoodAt(wx,wy):null;
   temp={id:'temp',kind:'temp',name:hd?hd.n:'Dropped pin',x:wx,y:wy,detail:'',hood:hd||null};select(temp,false);}
