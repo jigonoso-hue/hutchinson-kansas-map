@@ -1765,7 +1765,7 @@ $('jock').onchange=e=>{store.jock=e.target.checked;save();recompute(false);};
 $('bldgChk').checked=store.bldg!==false;
 $('bldgChk').onchange=e=>{store.bldg=e.target.checked;save();draw();};
 $('walkRow').querySelectorAll('button').forEach(b=>b.onclick=()=>{store.walkFree=b.dataset.w==='free';save();recompute(false);fitRoute();});
-function syncLayers(){document.body.classList.toggle('whmode',!!store.wh);$('ovlSel').value=store.hood?'hood':(store.wealth?'wealth':'');$('lyrCave').setAttribute('aria-pressed',String(!!store.caves));$('domSel').value=store.wh?'warehouse':'';$('whleg').hidden=!store.wh;$('homeleg').hidden=!(!store.wh&&!store.caves&&!store.wealth);$('whRe').hidden=!store.whUnlock;$('wleg').hidden=!store.wealth;const l2=store.level===2;$('lvlRow').hidden=!store.caves;$('lvl1').setAttribute('aria-pressed',String(!l2));$('lvl2').setAttribute('aria-pressed',String(l2));}
+function syncLayers(){document.body.classList.toggle('whmode',!!store.wh);$('ovlSel').value=store.hood?'hood':(store.wealth?'wealth':'');$('lyrCave').setAttribute('aria-pressed',String(!!store.caves));$('domSel').value=store.wh?'warehouse':'';$('whleg').hidden=!store.wh;$('homeleg').hidden=!(!store.wh&&!store.caves&&!store.wealth);$('whRe').hidden=!store.dm;$('wleg').hidden=!store.wealth;const l2=store.level===2;$('lvlRow').hidden=!store.caves;$('lvl1').setAttribute('aria-pressed',String(!l2));$('lvl2').setAttribute('aria-pressed',String(l2));}
 $('lvl1').onclick=()=>{store.level=1;save();syncLayers();draw();};
 $('lvl2').onclick=()=>{store.level=2;save();syncLayers();draw();};
 $('ovlSel').onchange=()=>{const v=$('ovlSel').value;store.wealth=v==='wealth';store.hood=v==='hood';if(v){store.caves=false;store.wh=false;}save();syncLayers();renderInfo();draw();};
@@ -1773,7 +1773,8 @@ $('lyrCave').onclick=()=>{store.caves=!store.caves;if(store.caves){store.hood=fa
 $('domSel').onchange=()=>{store.wh=$('domSel').value==='warehouse';whMode=null;whHint('');if(!store.wh)$('info').classList.remove('whc');if(store.wh){store.hood=false;store.wealth=false;store.caves=false;}save();syncLayers();renderInfo();syncFields();renderModes();renderRoute();draw();};
 $('whHint').onclick=()=>{whMode=null;whHint('');};
 $('whRe').onclick=()=>{store.whSeed=(Math.random()*1e9)|0;whHomes=null;save();draw();};
-if(location.hash==='#warehouse'){store.whUnlock=true;save();}
+if(location.hash==='#warehouse'){store.dm=true;save();}
+store.whUnlock=true;
 if(!store.whUnlock)store.wh=false;
 $('domWrap').hidden=!store.whUnlock;
 syncLayers();
