@@ -61,6 +61,7 @@ button{cursor:pointer}
 .tchip .lv{margin-left:auto;font-weight:600;color:var(--ok)}
 .tchip .lv1{color:var(--gold-ink)}
 .tchip .lv2{color:var(--warn)}
+.tstep{display:flex;gap:6px;align-items:stretch;width:100%}.tstep .tchip{flex:1;width:auto;min-width:0}.tbtns{display:flex;flex-direction:column;gap:3px}.tbtns button{flex:1;width:34px;border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;font-size:10px;line-height:1;cursor:pointer;padding:0}.tbtns button:hover{background:var(--line)}
 .modal{position:fixed;inset:0;z-index:60;background:rgba(10,16,30,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
 .modal[hidden]{display:none}
 .modal .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
@@ -190,7 +191,7 @@ button{cursor:pointer}
 .whhint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:999px;font:600 13px/1.25 var(--font-body);box-shadow:var(--shadow);z-index:7;max-width:calc(100% - 32px);text-align:center;cursor:pointer}
 .whhint[hidden]{display:none}
 body.lotmode #walkRow,body.lotmode #comboRow,body.lotmode .rules{display:none!important}
-body.whmode #tchip,body.whmode #walkRow,body.whmode #comboRow,body.whmode .rules{display:none!important}
+body.whmode .tstep,body.whmode #tchip,body.whmode #walkRow,body.whmode #comboRow,body.whmode .rules{display:none!important}
 .dom span{color:var(--muted);font-weight:500}
 .dom select{border:0;background:transparent;color:inherit;font:inherit;padding:8px 6px;outline:none;max-width:160px;cursor:pointer}
 .grab{display:none}
@@ -320,7 +321,7 @@ canvas.dragging{cursor:grabbing}
       </div>
       <button class="clearRoute" id="clearBtn" type="button" hidden>Clear route</button>
       <div class="modes" id="modes" role="group" aria-label="How you are travelling"></div>
-      <button class="tchip" id="tchip" type="button" aria-label="Change the time of day"></button>
+      <div class="tstep"><button class="tchip" id="tchip" type="button" aria-label="Change the time of day"></button><span class="tbtns"><button type="button" id="tUp" aria-label="30 minutes later" title="30 minutes later">▲</button><button type="button" id="tDn" aria-label="30 minutes earlier" title="30 minutes earlier">▼</button></span></div>
       <div class="combo-row" id="walkRow" hidden><span>On foot</span><div class="seg" role="group" aria-label="Walking style"><button type="button" data-w="free">Anywhere open</button><button type="button" data-w="roads">Roads only</button></div></div>
       <div class="combo-row" id="comboRow" hidden><span>Drive, then go on foot by</span><div class="seg" role="group" aria-label="On foot by"><button type="button" data-f="walk">Walk</button><button type="button" data-f="run">Run</button><button type="button" data-f="bike">Bike</button></div><div class="combo viarow"><input id="viaIn" type="text" placeholder="Park at (optional, otherwise as close as the roads go)" autocomplete="off" aria-label="Where to park"><ul id="viaList" hidden></ul></div></div>
       <details class="opts">
@@ -2133,6 +2134,8 @@ $('kpModal').addEventListener('mousedown',e=>{if(e.target===$('kpModal'))$('kpMo
 document.addEventListener('keydown',e=>{if($('kpModal').hidden)return;if(e.key==='Escape')$('kpModal').hidden=true;else if(/^\d$/.test(e.key))kpPress(e.key);else if(e.key==='Backspace')kpPress('<');});
 function openTime(){$('mT').value=store.start||'15:15';$('mD').value=store.day||'weekday';$('timeModal').hidden=false;setTimeout(()=>$('mT').focus(),30);}
 $('tchip').onclick=openTime;
+const stepTime=d=>{const m=((clockMin()+d)%1440+1440)%1440;store.start=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');save();$('startT').value=store.start;updateTraffic();recompute(false);if(store.lot)lotGo();else draw();};
+$('tUp').onclick=()=>stepTime(30);$('tDn').onclick=()=>stepTime(-30);
 $('keyBtn').onclick=()=>{const l=$('legend');l.hidden=!l.hidden;$('keyBtn').setAttribute('aria-expanded',String(!l.hidden));};
 $('tmCancel').onclick=()=>{$('timeModal').hidden=true;};
 $('timeForm').onsubmit=e=>{e.preventDefault();store.start=$('mT').value||'15:15';store.day=$('mD').value;save();$('startT').value=store.start;$('timeModal').hidden=true;updateTraffic();recompute(false);if(store.lot)lotGo();else draw();};
