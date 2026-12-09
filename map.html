@@ -2091,7 +2091,7 @@ function renderPins(){$('pinEmpty').hidden=pins.length>0;$('pinCount').textConte
 
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type==='text'){e.target.blur();}});
 /* ---------- settings ---------- */
-$('jock').checked=!!store.jock;$('kwikChk').checked=store.kwik!==false;$('startT').value=store.start||'15:15';
+$('jock').checked=!!store.jock;$('kwikChk').checked=store.kwik!==false;/* The Back Lot is hidden for now. Open the map with #lot on the end of the address to reach it. */if(!/^#(test|lot)/.test(location.hash)){store.lot=false;const lo=document.querySelector('#domSel option[value="lot"]');if(lo)lo.remove();}$('startT').value=store.start||'15:15';
 $('jock').onchange=e=>{store.jock=e.target.checked;save();recompute(false);};
 $('bldgChk').checked=store.bldg!==false;
 $('bldgChk').onchange=e=>{store.bldg=e.target.checked;save();draw();};
