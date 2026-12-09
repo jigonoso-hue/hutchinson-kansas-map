@@ -189,6 +189,7 @@ button{cursor:pointer}
 .dom[hidden]{display:none}
 .whhint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 62px);transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:999px;font:600 13px/1.25 var(--font-body);box-shadow:var(--shadow);z-index:7;max-width:calc(100% - 32px);text-align:center;cursor:pointer}
 .whhint[hidden]{display:none}
+body.lotmode #walkRow,body.lotmode #comboRow,body.lotmode .rules{display:none!important}
 body.whmode #tchip,body.whmode #walkRow,body.whmode #comboRow,body.whmode .rules{display:none!important}
 .dom span{color:var(--muted);font-weight:500}
 .dom select{border:0;background:transparent;color:inherit;font:inherit;padding:8px 6px;outline:none;max-width:160px;cursor:pointer}
@@ -351,10 +352,11 @@ canvas.dragging{cursor:grabbing}
 
   <main class="mapwrap" id="mapwrap">
     <canvas id="cv" role="img" aria-label="Map of Hutchinson, Kansas with roads, rivers, parks and landmarks. Tap to drop a pin."></canvas>
-    <div class="chips" id="chips" role="group" aria-label="Map overlays"><label class="dom" id="ovlWrap"><span>Overlay</span><select id="ovlSel" aria-label="Overlay"><option value="">None</option><option value="wealth">Wealth zones</option><option value="hood">Neighborhoods</option></select></label><button class="chip" id="lyrCave" type="button" aria-pressed="false">Salt caves</button><label class="dom" id="domWrap" hidden><span>Domain</span><select id="domSel" aria-label="Domain"><option value="">None</option><option value="warehouse">The Warehouse</option></select></label><span class="lvlgrp" id="lvlRow" hidden><button class="chip" id="lvl1" type="button" aria-pressed="true">Level 1</button><button class="chip" id="lvl2" type="button" aria-pressed="false">Level 2</button></span></div>
+    <div class="chips" id="chips" role="group" aria-label="Map overlays"><label class="dom" id="ovlWrap"><span>Overlay</span><select id="ovlSel" aria-label="Overlay"><option value="">None</option><option value="wealth">Wealth zones</option><option value="hood">Neighborhoods</option></select></label><button class="chip" id="lyrCave" type="button" aria-pressed="false">Salt caves</button><label class="dom" id="domWrap" hidden><span>Domain</span><select id="domSel" aria-label="Domain"><option value="">None</option><option value="warehouse">The Warehouse</option><option value="lot">The Back Lot</option></select></label><span class="lvlgrp" id="lvlRow" hidden><button class="chip" id="lvl1" type="button" aria-pressed="true">Level 1</button><button class="chip" id="lvl2" type="button" aria-pressed="false">Level 2</button></span></div>
     <div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">&minus;</button><button id="zfit" type="button" aria-label="Center the map" style="font-size:11px">Center</button></div>
     <div class="info" id="info" hidden></div>
     <div class="wleg" id="whleg" hidden><span><i style="background:#D8453C"></i><b>Guarded</b><em>: fenced, lasers, towers</em></span><span><b>Directions</b><em>: pick a start and destination in the panel, or drop a pin</em></span></div>
+    <div class="wleg" id="lotleg" hidden><span><i style="background:repeating-linear-gradient(135deg,#F2C230 0 3px,#14161A 3px 6px)"></i><b>Ramp</b><em>: a launch point at the edge</em></span><span><b>Clock</b><em>: lots rejoin at midnight</em></span></div>
     <div class="whhint" id="whHint" hidden></div>
     <div class="wleg" id="homeleg" hidden><span><i style="background:#C8553D"></i><b>Lower</b><em>: Gus, Bee</em></span><span><i style="background:#D8A93C"></i><b>Middle</b><em>: Lillian, Dita, Elle, Nicholas</em></span><span><i style="background:#7A5BD8"></i><b>Upper</b><em>: Xavier, at the golf course</em></span><span><button class="chip" id="whRe" type="button">Reroll homes</button></span></div>
     <div class="wleg" id="wleg" hidden><span><i style="background:#C8553D"></i><b>Poor</b><em>: hand-me-downs, bike, a job to buy anything</em></span><span><i style="background:#D8A93C"></i><b>Middle</b><em>: new clothes, an old phone, a beater car</em></span><span><i style="background:#7A5BD8"></i><b>Rich</b><em>: new car, new phone, more of everything</em></span><span><i style="background:none;width:14px;text-align:center;font-style:normal;line-height:10px">&#9873;</i><b>Golf course</b></span></div>
@@ -428,6 +430,7 @@ function updateTraffic(){
   traffic.level=worst>=.95?'Light':worst>=.8?'Moderate':worst>=.62?'Heavy':'Very heavy';
   E.forEach(e=>{const mx=(e.pts[0][0]+e.pts[e.pts.length-1][0])/2,my=(e.pts[0][1]+e.pts[e.pts.length-1][1])/2;e.tm=e.cls===2?hw:tmul(e.cls,mx,my);});
   const chip=$('tchip');if(chip){chip.innerHTML='<b>'+clock(store.start,0)+'</b><span>'+DAYS[d]+'</span><span class="lv lv'+(traffic.level==='Light'?0:traffic.level==='Moderate'?1:2)+'">Traffic: '+traffic.level+'</span>';chip.title=(traffic.note||'Roads are clear.')+' Tap to change the time.';}
+  if(store.lot)lotChip();
 }
 function tmul(cls,x,y){let m=traffic.mul[cls]||1;for(const h of traffic.hot){const d=Math.hypot(x-h.x,y-h.y);if(d<h.r)m*=1-(1-h.mul)*(1-d/h.r);}return Math.max(.25,m);}
 function spd(m,l){return m==='drive'?DRIVE[l.cls]*tmul(l.cls,l.mx,l.my):SPEED[m];}
@@ -1107,6 +1110,179 @@ function drawWarehouse(){
   ctx.restore();
 }
 
+/* ---------- the Back Lot: lit parking lots adrift as islands in an inky abyss ---------- */
+/* Units are feet. The clock drives everything: the lots drift wildly and bump each other every hour, and at midnight they close up into one big lot. */
+const LOT_BIG=[210,565],LOT_ARENA=[40,100,1280,1620];
+const LOT_DEF=[
+ {id:1,k:'school',n:'School Lot',w:310,h:190,rx:0,ry:0,c:'#E5C21F',d:'Buses idle in rows. Nobody is driving them.'},
+ {id:2,k:'dillons',n:'Dillons Lot',w:310,h:190,rx:310,ry:0,c:'#4B8BF0',d:'Cart corrals, and one cart that keeps rolling.'},
+ {id:3,k:'stadium',n:'Stadium Lot',w:280,h:190,rx:620,ry:0,c:'#E8742A',d:'Tailgate trucks under floodlights that never switch off.'},
+ {id:4,k:'strip',n:'Strip Mall Lot',w:270,h:210,rx:0,ry:190,c:'#C44FB5',d:'Dark storefronts. One window is lit.'},
+ {id:5,k:'kwik',n:'Kwik Shop Lot',w:330,h:210,rx:270,ry:190,c:'#E0453C',d:'Gas pumps, a buzzing sign, and a door that is always open.'},
+ {id:6,k:'drivein',n:'Drive-In Lot',w:300,h:210,rx:600,ry:190,c:'#35C4E8',d:'Speaker posts hum in rows. The screen is showing something.'},
+ {id:7,k:'rink',n:'Skate Rink Lot',w:330,h:170,rx:0,ry:400,c:'#FF5FA8',d:'A neon ring hums over the roof.'},
+ {id:8,k:'church',n:'Church Lot',w:330,h:170,rx:330,ry:400,c:'#B7A8C9',d:'A hearse waits in the front space.'},
+ {id:9,k:'median',n:'The Median',w:240,h:170,rx:660,ry:400,c:'#6FBF4A',d:'Real grass, if you can reach it.'}];
+const LOT_LIM={walk:20,run:20,bike:40,drive:60};/* the widest gap each way of travelling can cross, in feet */
+const LOT_FPM={walk:273,run:525,bike:879,drive:1200};/* feet a minute */
+const LOT_CARS=['#C9CED3','#B23A3A','#2E5DA8','#E8E4D6','#3A3F46','#6B8E5A','#D9B93C','#8E5AA8'];
+let lotSt=null,lotMin=null,lotAnim=0,lotFrom=null,lotTo=null,lotPlans={},lotPlanT0=0,lotHi=null;
+const lotRnd=(a,b,c)=>whHash(a,b,c)/4294967296;
+const lotRgba=(h,a)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';};
+const lotMinNow=()=>Math.floor(((lotMin===null?clockMin():lotMin)%1440+1440)%1440);
+const lotPhase=m=>m<20?'One lot':(m>=1410?'Closing up':'Adrift');
+const lotClock=t=>clock('00:00',t);
+const lotModeId=()=>LOT_LIM[mode]?mode:'walk';
+/* The sim: whole at midnight, adrift from 12:20 AM, new headings every hour, elastic bumps between lots, closing up again from 11:30 PM. Built once, one snapshot per minute. */
+function lotSim(){
+  if(lotSt)return lotSt;
+  const n=LOT_DEF.length,sx=LOT_DEF.map(d=>LOT_BIG[0]+d.rx),sy=LOT_DEF.map(d=>LOT_BIG[1]+d.ry);
+  const X=sx.slice(),Y=sy.slice(),VX=new Array(n).fill(0),VY=new Array(n).fill(0),mass=LOT_DEF.map(d=>d.w*d.h);
+  const snap=()=>({x:X.slice(),y:Y.slice()}),out=[snap()],cx0=LOT_BIG[0]+450,cy0=LOT_BIG[1]+285,cxA=(LOT_ARENA[0]+LOT_ARENA[2])/2,cyA=(LOT_ARENA[1]+LOT_ARENA[3])/2;
+  let P=null;
+  const bump=(i,j)=>{const a=LOT_DEF[i],b=LOT_DEF[j],ox=Math.min(X[i]+a.w,X[j]+b.w)-Math.max(X[i],X[j]),oy=Math.min(Y[i]+a.h,Y[j]+b.h)-Math.max(Y[i],Y[j]);if(ox<=0||oy<=0)return;
+    const mi=mass[i],mj=mass[j],t=mi+mj;
+    if(ox<oy){const s=(X[i]+a.w/2<X[j]+b.w/2)?-1:1;X[i]+=s*ox*mj/t;X[j]-=s*ox*mi/t;const vi=VX[i],vj=VX[j];VX[i]=((mi-mj)*vi+2*mj*vj)/t;VX[j]=((mj-mi)*vj+2*mi*vi)/t;}
+    else{const s=(Y[i]+a.h/2<Y[j]+b.h/2)?-1:1;Y[i]+=s*oy*mj/t;Y[j]-=s*oy*mi/t;const vi=VY[i],vj=VY[j];VY[i]=((mi-mj)*vi+2*mj*vj)/t;VY[j]=((mj-mi)*vj+2*mi*vi)/t;}};
+  for(let m=0;m<1440;m++){
+    if(m>=1410){
+      if(m===1410)P=snap();
+      const k=(m+1-1410)/30,e=k*k*(3-2*k);
+      for(let i=0;i<n;i++){X[i]=P.x[i]+(sx[i]-P.x[i])*e;Y[i]=P.y[i]+(sy[i]-P.y[i])*e;}
+    }else if(m>=20){
+      if(m===20||m%60===0){const hr=Math.floor(m/60);
+        for(let i=0;i<n;i++){const d=LOT_DEF[i],mx=X[i]+d.w/2,my=Y[i]+d.h/2;let ang=lotRnd(i,hr,7)*6.2832;const sp=2+lotRnd(i,hr,11)*4.2;let vx=Math.cos(ang)*sp,vy=Math.sin(ang)*sp;
+          if(m===20){const a=Math.atan2(my-cy0,mx-cx0)+(lotRnd(i,hr,13)-.5)*.7;vx=Math.cos(a)*sp;vy=Math.sin(a)*sp;}
+          else{const dx=cxA-mx,dy=cyA-my,dl=Math.hypot(dx,dy)||1;vx+=.5*sp*dx/dl;vy+=.5*sp*dy/dl;}
+          VX[i]=vx;VY[i]=vy;}}
+      for(let s=0;s<2;s++){
+        for(let i=0;i<n;i++){const d=LOT_DEF[i];X[i]+=VX[i]*.5;Y[i]+=VY[i]*.5;
+          if(X[i]<LOT_ARENA[0]){X[i]=LOT_ARENA[0];VX[i]=Math.abs(VX[i]);}else if(X[i]+d.w>LOT_ARENA[2]){X[i]=LOT_ARENA[2]-d.w;VX[i]=-Math.abs(VX[i]);}
+          if(Y[i]<LOT_ARENA[1]){Y[i]=LOT_ARENA[1];VY[i]=Math.abs(VY[i]);}else if(Y[i]+d.h>LOT_ARENA[3]){Y[i]=LOT_ARENA[3]-d.h;VY[i]=-Math.abs(VY[i]);}}
+        for(let p=0;p<2;p++)for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)bump(i,j);}
+    }
+    out.push(snap());
+  }
+  lotSt=out;return out;
+}
+function lotGap(S,i,j){const a=LOT_DEF[i],b=LOT_DEF[j];const dx=Math.max(0,Math.max(S.x[i],S.x[j])-Math.min(S.x[i]+a.w,S.x[j]+b.w)),dy=Math.max(0,Math.max(S.y[i],S.y[j])-Math.min(S.y[i]+a.h,S.y[j]+b.h));return Math.hypot(dx,dy);}
+/* Earliest way from island a to island b, leaving at minute t0: walk to an edge, wait for the gap to close enough, cross, repeat. Looks a full day ahead, which always includes midnight. */
+function lotPlan(a,b,md,t0){
+  const n=LOT_DEF.length,lim=LOT_LIM[md],sp=LOT_FPM[md],st=lotSim(),arr=new Array(n).fill(Infinity),prev=new Array(n).fill(null),done=new Array(n).fill(false);arr[a]=t0;
+  for(;;){let i=-1;for(let k=0;k<n;k++)if(!done[k]&&arr[k]<Infinity&&(i<0||arr[k]<arr[i]))i=k;if(i<0||i===b)break;done[i]=true;
+    const d=LOT_DEF[i],walk=Math.max(.2,(d.w+d.h)/4/sp);
+    for(let j=0;j<n;j++){if(done[j])continue;for(let t=Math.ceil(arr[i]+walk);t<=t0+1440;t++){const g=lotGap(st[t%1440],i,j);if(g<=lim){if(t<arr[j]){arr[j]=t;prev[j]={i,t,g,walk};}break;}}}}
+  if(arr[b]===Infinity)return null;
+  const steps=[];let k=b,w=0;while(k!==a){const p=prev[k];const wait=Math.max(0,p.t-(arr[p.i]+p.walk));steps.unshift({from:p.i,to:k,t:p.t,gap:p.g,wait,type:p.g<=5?'step':(p.g<=20?'hop':'ramp')});w+=wait;k=p.i;}
+  return {steps,end:arr[b],total:Math.max(1,arr[b]-t0),waits:w};
+}
+function lotNext(i){const st=lotSim(),m=lotMinNow();const now=[];for(let j=0;j<LOT_DEF.length;j++)if(j!==i&&lotGap(st[m],i,j)<=5)now.push(j);
+  if(now.length)return {now};for(let t=m+1;t<=m+1440;t++){const S=st[t%1440];for(let j=0;j<LOT_DEF.length;j++)if(j!==i&&lotGap(S,i,j)<=5)return {j,t,dt:t-m};}return null;}
+function lotAt(wx,wy){const S=lotSim()[lotMinNow()];for(let i=LOT_DEF.length-1;i>=0;i--){const d=LOT_DEF[i];if(wx>=S.x[i]-4&&wx<=S.x[i]+d.w+4&&wy>=S.y[i]-4&&wy<=S.y[i]+d.h+4)return i;}return -1;}
+function lotChip(){const chip=$('tchip');if(!chip||!store.lot)return;const m=clockMin();chip.innerHTML='<b>'+clock(store.start,0)+'</b><span>Back Lot</span><span class="lv lv'+(m<20?0:1)+'">'+lotPhase(m)+'</span>';chip.title='Tap to change the time. The lots drift every hour and close up at midnight.';}
+function lotReplan(){lotHi=null;lotPlans={};if(lotFrom!==null&&lotTo!==null&&lotFrom!==lotTo){lotPlanT0=clockMin();['walk','run','bike','drive'].forEach(md=>{lotPlans[md]=lotPlan(lotFrom,lotTo,md,lotPlanT0);});}}
+function lotUpdate(){lotReplan();syncFields();renderModes();renderRoute();draw();}
+function lotGo(keep){
+  const target=clockMin();if(lotMin===null)lotMin=target;cancelAnimationFrame(lotAnim);
+  const from=lotMinNow(),delta=(target-from+1440)%1440;if(!keep)lotReplan();
+  if(!delta||matchMedia('(prefers-reduced-motion:reduce)').matches){lotMin=target;draw();return;}
+  const dur=Math.min(1700,450+delta*.9),t0=performance.now();
+  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=k*k*(3-2*k);lotMin=from+delta*e;draw();if(k<1)lotAnim=requestAnimationFrame(step);else{lotMin=target;draw();}};
+  lotAnim=requestAnimationFrame(step);
+}
+function lotSetEnd(which,i){if(which==='from')lotFrom=i;else lotTo=i;lotUpdate();}
+function lotClear(){lotFrom=null;lotTo=null;lotPlans={};lotHi=null;syncFields();renderModes();renderRoute();draw();}
+function lotComboItems(q){const out=LOT_DEF.map((d,i)=>({kind:'lot',name:d.n,i}));return q?out.filter(p=>p.name.toLowerCase().includes(q)):out;}
+function lotRouteHtml(){
+  if(lotFrom===null||lotTo===null)return '<p class="empty">Pick a start and a destination, or tap two lots on the map.</p>';
+  if(lotFrom===lotTo)return '<p class="empty">Start and destination are the same lot.</p>';
+  const md=lotModeId(),p=lotPlans[md];
+  if(!p)return '<div class="alert warn"><b>No way across.</b><span>These lots never come close enough for this way of travelling today.</span></div>';
+  let h='<div class="summary"><div class="big"><span class="t">'+fmtTime(p.total)+'</span><span class="d">'+p.steps.length+(p.steps.length>1?' crossings':' crossing')+'</span></div><div class="sub">Leave '+lotClock(lotPlanT0)+', arrive '+lotClock(p.end)+'.</div>'+(p.waits>=1?'<div class="sub">Includes '+fmtTime(p.waits)+' of waiting for the lots to drift together.</div>':'')+'<div class="sub">Tap a crossing to see the lots at that moment.</div></div><ol class="steps">';
+  h+='<li><span class="ic"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+ICON.head+'</svg></span><span>Start on '+esc(LOT_DEF[lotFrom].n)+'.</span><span class="dist"></span></li>';
+  p.steps.forEach((s,k)=>{const g=Math.round(s.gap),how=s.type==='step'?'Step across.':(s.type==='hop'?'Running jump across '+g+' ft.':'Ramp launch across '+g+' ft. Needs wheels.');
+    h+='<li tabindex="0" role="button" data-k="'+k+'" title="Show the lots at this moment"><span class="ic"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+ICON.head+'</svg></span><span>'+(s.wait>=1?'Wait '+fmtTime(s.wait)+' on '+esc(LOT_DEF[s.from].n)+'. ':'')+'At '+lotClock(s.t)+', '+esc(LOT_DEF[s.to].n)+' is in reach. '+how+'</span><span class="dist">'+(s.gap<.5?'touching':g+' ft')+'</span></li>';});
+  return h+'</ol>';
+}
+function lotRouteWire(){const sec=$('routeSec'),p=lotPlans[lotModeId()];if(!p)return;
+  sec.querySelectorAll('.steps li[data-k]').forEach(li=>{const go=()=>{const s=p.steps[+li.dataset.k];if(!s)return;const t=s.t%1440;store.start=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');save();$('startT').value=store.start;updateTraffic();lotHi=[s.from,s.to];lotGo(true);
+    sec.querySelectorAll('.steps li').forEach(x=>x.classList.toggle('on',x===li));const S=lotSim()[t],pts=[];[s.from,s.to].forEach(i=>{const d=LOT_DEF[i];pts.push([S.x[i],S.y[i]],[S.x[i]+d.w,S.y[i]+d.h]);});animateTo(boundsView(pts,70));};
+    li.onclick=go;li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});}
+function lotCard(i){const d=LOT_DEF[i],nx=lotNext(i);let t='';
+  if(nx&&nx.now)t='Touching '+nx.now.map(j=>LOT_DEF[j].n).join(' and ')+' right now.';else if(nx)t='Next touches '+LOT_DEF[nx.j].n+' at '+lotClock(nx.t)+', in '+fmtTime(nx.dt)+'.';else t='Drifting alone for the rest of the day.';
+  return '<h3>'+esc(d.n)+'</h3><p class="tier"><i style="background:'+d.c+'"></i>'+(d.k==='median'?'RARE':'LOT')+'</p><p>'+esc(d.d)+'</p><p class="tier">'+esc(t)+'</p>';}
+
+/* drawing */
+function lotCar(x,y,w,h,col){ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(x+1,y+1.5,w,h);ctx.fillStyle=col;ctx.beginPath();ctx.roundRect(x,y,w,h,2.2);ctx.fill();ctx.fillStyle='rgba(10,14,22,.6)';ctx.fillRect(x+1.2,y+h*.3,w-2.4,h*.3);}
+function lotRow(d,x,y,cnt,sw,sl,prob,seed,z){
+  if(z>.3){ctx.strokeStyle='rgba(235,235,225,.3)';ctx.lineWidth=.8;ctx.beginPath();for(let k=0;k<=cnt;k++){ctx.moveTo(x+k*sw,y);ctx.lineTo(x+k*sw,y+sl);}ctx.stroke();}
+  for(let k=0;k<cnt;k++)if(lotRnd(d.id,seed*97+k,5)<prob)lotCar(x+k*sw+1.6,y+2,sw-3.2,sl-4,LOT_CARS[Math.floor(lotRnd(d.id,seed*97+k,9)*LOT_CARS.length)]);}
+function lotPole(x,y,c,r){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,lotRgba(c,.42));g.addColorStop(1,lotRgba(c,0));ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.2832);ctx.fill();ctx.fillStyle='#FFF6D8';ctx.beginPath();ctx.arc(x,y,2,0,6.2832);ctx.fill();}
+function lotRamp(x,y,w,h,z){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#F2C230';ctx.fillRect(x,y,w,h);if(z>.3){ctx.fillStyle='#14161A';for(let k=-h;k<w;k+=7){ctx.beginPath();ctx.moveTo(x+k,y+h);ctx.lineTo(x+k+3.5,y+h);ctx.lineTo(x+k+3.5+h,y);ctx.lineTo(x+k+h,y);ctx.closePath();ctx.fill();}}ctx.restore();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=.8;ctx.strokeRect(x,y,w,h);}
+function lotIsland(i,x,y,z,m){
+  const d=LOT_DEF[i],w=d.w,h=d.h,c=d.c,med=d.k==='median';
+  [26,15,7].forEach((k,q)=>{ctx.fillStyle=lotRgba(c,.045+q*.03);ctx.beginPath();ctx.roundRect(x-k,y-k,w+2*k,h+2*k,8+k);ctx.fill();});
+  ctx.fillStyle='rgba(0,0,0,.7)';ctx.beginPath();ctx.roundRect(x+5,y+10,w,h,7);ctx.fill();
+  ctx.beginPath();ctx.roundRect(x,y,w,h,7);ctx.fillStyle=med?'#1F4A2A':'#25272F';ctx.fill();
+  ctx.save();ctx.clip();
+  ctx.fillStyle=lotRgba(c,med?.0:.09);ctx.fillRect(x,y,w,h);
+  const g=ctx.createRadialGradient(x+w/2,y+h/2,10,x+w/2,y+h/2,Math.max(w,h)*.7);g.addColorStop(0,lotRgba(med?'#FFE9B0':c,med?.2:.2));g.addColorStop(1,lotRgba(c,0));ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
+  ctx.translate(x,y);
+  const K=d.k;
+  if(K==='school'){ctx.fillStyle='#7A4132';ctx.fillRect(20,12,270,36);ctx.fillStyle='#2A1812';ctx.fillRect(20,44,270,4);if(z>.3){ctx.fillStyle='#F2D98A';for(let k=0;k<14;k++)if(lotRnd(i,k,3)<.6)ctx.fillRect(28+k*19,20,9,10);}
+    for(let k=0;k<6;k++){lotCar(14+k*48,70,36,11,'#F2C230');ctx.fillStyle='#14161A';ctx.fillRect(14+k*48+2,70+5,32,1.5);}for(let k=0;k<6;k++)if(lotRnd(i,k,21)<.7)lotCar(24+k*46,104,36,11,'#F2C230');
+    lotRow(d,22,150,24,11,24,.45,1,z);}
+  else if(K==='dillons'){ctx.fillStyle='#D9D4C4';ctx.fillRect(30,10,250,52);ctx.fillStyle='#2E5DA8';ctx.fillRect(30,10,250,14);ctx.fillStyle='#B23A3A';ctx.fillRect(130,24,50,10);ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(30,58,250,4);
+    ctx.fillStyle='#8E949A';for(let k=0;k<4;k++)ctx.fillRect(34+k*62,76,38,8);ctx.fillStyle='#C9CED3';const cx=40+((m*3)%230);ctx.fillRect(cx,92,7,5);
+    lotRow(d,22,112,25,11,24,.55,1,z);lotRow(d,22,150,25,11,24,.5,2,z);}
+  else if(K==='stadium'){ctx.fillStyle='#8E949A';ctx.fillRect(12,10,30,20);ctx.fillStyle='#E8742A';ctx.fillRect(12,10,30,5);
+    for(let r=0;r<2;r++)for(let k=0;k<9;k++)if(lotRnd(i,k+r*9,5)<.75){const px=14+k*29,py=52+r*62;ctx.fillStyle='#F3F1E8';ctx.fillRect(px-2,py-16,18,12);lotCar(px,py,13,28,LOT_CARS[Math.floor(lotRnd(i,k+r*9,9)*LOT_CARS.length)]);}}
+  else if(K==='strip'){ctx.fillStyle='#2A2630';ctx.fillRect(15,12,240,40);const lit=Math.floor(lotRnd(i,1,1)*5);for(let k=0;k<5;k++){ctx.fillStyle=k===lit?'#F2D98A':'#0F1219';ctx.fillRect(21+k*47,24,38,22);ctx.fillStyle=lotRgba(['#C44FB5','#3AA0A0','#C9783B','#7A8CA3','#B23A3A'][k],.9);ctx.fillRect(21+k*47,16,38,6);}
+    lotRow(d,20,84,23,11,24,.25,1,z);lotRow(d,20,150,23,11,24,.2,2,z);}
+  else if(K==='kwik'){ctx.fillStyle='#E8E2D2';ctx.fillRect(120,24,90,44);ctx.fillStyle='#E0453C';ctx.fillRect(116,20,98,10);ctx.fillStyle='#0F1219';ctx.fillRect(126,40,78,22);ctx.fillStyle='#F2D98A';ctx.fillRect(160,44,10,18);
+    ctx.fillStyle='rgba(255,255,255,.12)';ctx.fillRect(90,104,150,34);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;ctx.strokeRect(90,104,150,34);
+    ctx.fillStyle='#C9CED3';[112,152,192,222].forEach(px=>ctx.fillRect(px,116,6,12));lotCar(116,142,12,26,'#B23A3A');lotCar(196,146,12,26,'#3A3F46');lotRow(d,20,174,28,11,24,.3,1,z);}
+  else if(K==='drivein'){ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(90,8,120,8);ctx.fillStyle='rgba(255,255,255,.14)';ctx.beginPath();ctx.moveTo(90,16);ctx.lineTo(210,16);ctx.lineTo(260,120);ctx.lineTo(40,120);ctx.closePath();ctx.fill();
+    for(let r=0;r<4;r++)for(let k=0;k<13;k++){const px=30+k*20,py=44+r*38;ctx.fillStyle='#8E949A';ctx.fillRect(px,py,1.6,6);if(lotRnd(i,k+r*13,5)<.4)lotCar(px-4,py+8,11,22,LOT_CARS[Math.floor(lotRnd(i,k+r*13,9)*LOT_CARS.length)]);}}
+  else if(K==='rink'){ctx.beginPath();ctx.ellipse(165,50,92,34,0,0,6.2832);ctx.fillStyle='#3A2A4A';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#FF5FA8';ctx.stroke();ctx.lineWidth=1;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.stroke();
+    lotRow(d,16,100,28,11,24,.35,1,z);lotRow(d,16,138,28,11,24,.2,2,z);}
+  else if(K==='church'){ctx.fillStyle='#C8BFB0';ctx.fillRect(120,14,90,56);ctx.fillStyle='#4A3F55';ctx.beginPath();ctx.moveTo(120,14);ctx.lineTo(165,-4);ctx.lineTo(210,14);ctx.closePath();ctx.fill();ctx.fillStyle='#C8BFB0';ctx.fillRect(158,-8,14,22);ctx.fillStyle='#4A3F55';ctx.fillRect(160,-14,10,8);
+    ctx.fillStyle='#0F1219';ctx.fillRect(160,48,10,22);lotCar(150,92,13,30,'#101114');ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(152,96,9,1.4);lotCar(176,98,13,24,'#E8E4D6');lotRow(d,16,134,28,11,24,.14,1,z);}
+  else{for(let k=0;k<10;k++){ctx.fillStyle='rgba(255,255,255,'+(k%2?.035:.0)+')';ctx.fillRect(0,k*17,w,17);}
+    [[78,70,26],[168,104,30],[200,40,18]].forEach(q=>{ctx.fillStyle='#143A1F';ctx.beginPath();ctx.arc(q[0],q[1],q[2],0,6.2832);ctx.fill();ctx.fillStyle='#2E7A3A';ctx.beginPath();ctx.arc(q[0]-q[2]*.2,q[1]-q[2]*.25,q[2]*.65,0,6.2832);ctx.fill();});
+    ctx.fillStyle='#8A6A3A';ctx.fillRect(118,128,34,5);}
+  ctx.restore();
+  /* the curb, lit */
+  ctx.beginPath();ctx.roundRect(x+1.5,y+1.5,w-3,h-3,6);ctx.lineWidth=3;ctx.strokeStyle=lotRgba(c,.9);ctx.stroke();
+  ctx.lineWidth=.9;ctx.strokeStyle='rgba(255,255,255,.55)';ctx.stroke();
+  if(z>.28){const pr=K2(d);pr.forEach(q=>lotPole(x+q[0],y+q[1],med?'#FFE9B0':c,med?44:(d.k==='stadium'?52:34)));}
+  if(z>.3&&!med){/* ramps at the edges */
+    [[w*.5-17+(lotRnd(i,1,2)-.5)*w*.4,2,34,11],[w-13,h*.5-17+(lotRnd(i,2,2)-.5)*h*.4,11,34],[w*.5-17+(lotRnd(i,3,2)-.5)*w*.4,h-13,34,11],[2,h*.5-17+(lotRnd(i,4,2)-.5)*h*.4,11,34]].forEach(q=>lotRamp(x+q[0],y+q[1],q[2],q[3],z));}
+}
+function K2(d){const w=d.w,h=d.h;return [[22,22],[w-22,22],[22,h-22],[w-22,h-22],[w/2,h/2+10]];}
+function lotAbyss(z,m,x0,y0,x1,y1){
+  const g=ctx.createRadialGradient(660,850,100,660,850,1200);g.addColorStop(0,'#0E1124');g.addColorStop(.6,'#080A16');g.addColorStop(1,'#04050A');ctx.fillStyle=g;ctx.fillRect(x0,y0,x1-x0,y1-y0);
+  ctx.lineCap='round';
+  for(let k=0;k<34;k++){const r=120+k*38,a0=lotRnd(k,1,1)*6.2832+m*(.0016+.0006*(k%3)),sw=.8+lotRnd(k,2,1)*1.4,cx=660+(lotRnd(k,3,1)-.5)*180,cy=850+(lotRnd(k,4,1)-.5)*220;
+    ctx.beginPath();ctx.ellipse(cx,cy,r,r*.78,.4,a0,a0+sw);ctx.strokeStyle='rgba('+(70+k%4*10)+','+(80+k%3*14)+',150,'+(.05+lotRnd(k,5,1)*.05)+')';ctx.lineWidth=2+lotRnd(k,6,1)*7;ctx.stroke();}
+}
+function drawLot(){
+  const z=V.s,m=lotMinNow(),S=lotSim()[m];
+  const wx0=-V.x/z,wy0=-V.y/z,wx1=(cssW-V.x)/z,wy1=(cssH-V.y)/z;
+  ctx.save();ctx.setTransform(dpr*z,0,0,dpr*z,dpr*V.x,dpr*V.y);
+  lotAbyss(z,m,wx0,wy0,wx1,wy1);
+  LOT_DEF.forEach((d,i)=>lotIsland(i,S.x[i],S.y[i],z,m));
+  const ring=(i,col,lw)=>{const d=LOT_DEF[i];ctx.beginPath();ctx.roundRect(S.x[i]-5,S.y[i]-5,d.w+10,d.h+10,11);ctx.lineWidth=lw/z;ctx.strokeStyle=col;ctx.stroke();};
+  if(lotFrom!==null)ring(lotFrom,'#4CD38B',3);if(lotTo!==null)ring(lotTo,'#FF6B5E',3);
+  if(lotHi){lotHi.forEach(i=>ring(i,'#FFD25A',3.5));const a=LOT_DEF[lotHi[0]],b=LOT_DEF[lotHi[1]],i=lotHi[0],j=lotHi[1];
+    const px=Math.max(S.x[i],S.x[j])<Math.min(S.x[i]+a.w,S.x[j]+b.w)?(Math.max(S.x[i],S.x[j])+Math.min(S.x[i]+a.w,S.x[j]+b.w))/2:(S.x[i]<S.x[j]?S.x[i]+a.w:S.x[i]);
+    const py=Math.max(S.y[i],S.y[j])<Math.min(S.y[i]+a.h,S.y[j]+b.h)?(Math.max(S.y[i],S.y[j])+Math.min(S.y[i]+a.h,S.y[j]+b.h))/2:(S.y[i]<S.y[j]?S.y[i]+a.h:S.y[i]);
+    ctx.beginPath();ctx.arc(px,py,7/z,0,6.2832);ctx.fillStyle='#FFD25A';ctx.fill();ctx.lineWidth=1.6/z;ctx.strokeStyle='#14161A';ctx.stroke();}
+  ctx.restore();
+  const fs=Math.max(10,Math.min(15,10.5+z*3.2));
+  LOT_DEF.forEach((d,i)=>{const q=W2S(S.x[i]+d.w/2,S.y[i]+d.h/2);if(q[0]<-80||q[1]<-30||q[0]>cssW+80||q[1]>cssH+30)return;whText(d.n.toUpperCase(),q[0],q[1],'700 '+fs+'px IBM Plex Sans,system-ui,sans-serif','#FFF4D0');});
+}
+
 /* ---------- campus close-up: appears when you zoom in on the school block ---------- */
 const CAMPUS={x0:524,y0:773,x1:620,y1:864};
 const CAMPUS2={x0:524,y0:872,x1:620,y1:975};
@@ -1492,6 +1668,7 @@ function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,cssW,cssH);
   ctx.fillStyle=colors.land;ctx.fillRect(0,0,cssW,cssH);
   if(store.wh){safe(drawWarehouse);return;}
+  if(store.lot){safe(drawLot);return;}
   const z=V.s;
   const wmin=Math.max(.8,Math.min(5,2.0*z)),wmaj=Math.max(2.8,Math.min(10,6.5*z)),whw=Math.max(5,Math.min(14,10.5*z));
   withoutGolfZone(()=>{
@@ -1571,7 +1748,15 @@ $('zin').onclick=()=>zoomAt(1.5,cssW/2,cssH/2);$('zout').onclick=()=>zoomAt(1/1.
 
 function hit(sx,sy){let best=null,bd=1e9;const cand=[...places.filter(p=>p.kind==='lm'),...pins,...(temp?[temp]:[]),...(store.kwik?places.filter(p=>p.kind==='kw'):[])];
   cand.forEach(p=>{const q=W2S(p.x,p.y);const oy=p.kind==='pin'||p.kind==='temp'?-12:0;const d=Math.hypot(q[0]-sx,q[1]+oy-sy);if(d<16&&d<bd){bd=d;best=p;}});return best;}
-function onTap(sx,sy){if(store.wh){const wx=(sx-V.x)/V.s,wy=(sy-V.y)/V.s,el=$('info');
+function onTap(sx,sy){if(store.lot){const wx=(sx-V.x)/V.s,wy=(sy-V.y)/V.s,el=$('info'),i=lotAt(wx,wy);
+    if(i<0){el.hidden=true;document.body.classList.remove('info-open');return;}
+    selected=null;document.body.classList.add('info-open');el.hidden=false;el.classList.add('whc');
+    el.innerHTML='<button class="x" id="ix" type="button" aria-label="Close">&times;</button>'+lotCard(i)+'<div class="acts"><button class="ghost pri" data-a="to" type="button">Directions here</button><button class="ghost" data-a="from" type="button">Start here</button></div>';
+    const close=()=>{el.hidden=true;document.body.classList.remove('info-open');};
+    $('ix').onclick=close;
+    el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;close();lotSetEnd(a==='to'?'to':'from',i);if((lotFrom===null||lotTo===null)&&isMob())setSheet('half');});
+    return;}
+  if(store.wh){const wx=(sx-V.x)/V.s,wy=(sy-V.y)/V.s,el=$('info');
     if(whMode){whSetPin(whMode,wx,wy,'Dropped pin');return;}
     const n=whSectionAt(sx,sy),nm=n&&WH_STOCK[n]?(n===14?'Dillons Distribution Center':whTitle(WH_STOCK[n][0])):'Dropped pin';
     selected=null;document.body.classList.add('info-open');el.hidden=false;el.classList.add('whc');
@@ -1663,7 +1848,7 @@ function persistPins(){store.pins=pins.map(p=>({id:p.id,name:p.name,x:p.x,y:p.y}
 function allPlaces(){return [...places.filter(p=>p.kind==='lm'),...pins,...(temp?[temp]:[]),...places.filter(p=>p.kind==='kw')];}
 function makeCombo(inp,list,setter){
   let items=[],idx=-1;
-  const show=()=>{const q=inp.value.trim().toLowerCase();items=(store.wh?whComboItems(q):allPlaces().filter(p=>!q||p.name.toLowerCase().includes(q))).slice(0,store.wh?40:14);idx=-1;
+  const show=()=>{const q=inp.value.trim().toLowerCase();items=(store.lot?lotComboItems(q):store.wh?whComboItems(q):allPlaces().filter(p=>!q||p.name.toLowerCase().includes(q))).slice(0,store.wh?40:14);idx=-1;
     list.innerHTML=items.map((p,i)=>'<li role="option" data-i="'+i+'"><span class="badge '+(p.kind==='kw'?'k':p.kind==='lm'?'':'p')+'">'+(p.kind==='lm'?p.num:p.kind==='kw'?'K':'&#9679;')+'</span><span class="t">'+esc(p.name)+'</span></li>').join('');
     list.hidden=!items.length;};
   inp.addEventListener('focus',()=>{inp.select();show();});
@@ -1674,20 +1859,22 @@ function makeCombo(inp,list,setter){
   list.addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();pick(items[+li.dataset.i]);}});
   inp.addEventListener('blur',()=>setTimeout(()=>{list.hidden=true;syncFields();},120));
 }
-makeCombo($('fromIn'),$('fromList'),p=>{if(store.wh){whPick('from',p);return;}from=p;selected=null;renderInfo();syncFields();recompute(true);});
-makeCombo($('toIn'),$('toList'),p=>{if(store.wh){whPick('to',p);return;}to=p;selected=null;renderInfo();syncFields();recompute(true);});
-function syncFields(){if(store.wh){const cb=$('clearBtn');if(cb)cb.hidden=!(whFrom||whTo||whMode);const f=$('fromIn'),t=$('toIn'),v=$('viaIn');if(v&&document.activeElement!==v)v.value='';if(document.activeElement!==f)f.value=whFrom?whFrom.name:'';if(document.activeElement!==t)t.value=whTo?whTo.name:'';return;}const cb=$('clearBtn');if(cb)cb.hidden=!(from||to||via);const f=$('fromIn'),t=$('toIn'),v=$('viaIn');if(document.activeElement!==v)v.value=via?via.name:'';if(document.activeElement!==f)f.value=from?from.name:'';if(document.activeElement!==t)t.value=to?to.name:'';}
+makeCombo($('fromIn'),$('fromList'),p=>{if(store.lot){lotSetEnd('from',p.i);return;}if(store.wh){whPick('from',p);return;}from=p;selected=null;renderInfo();syncFields();recompute(true);});
+makeCombo($('toIn'),$('toList'),p=>{if(store.lot){lotSetEnd('to',p.i);return;}if(store.wh){whPick('to',p);return;}to=p;selected=null;renderInfo();syncFields();recompute(true);});
+function syncFields(){if(store.lot){const cb=$('clearBtn');if(cb)cb.hidden=!(lotFrom!==null||lotTo!==null);const f=$('fromIn'),t=$('toIn'),v=$('viaIn');if(v&&document.activeElement!==v)v.value='';if(document.activeElement!==f)f.value=lotFrom!==null?LOT_DEF[lotFrom].n:'';if(document.activeElement!==t)t.value=lotTo!==null?LOT_DEF[lotTo].n:'';return;}if(store.wh){const cb=$('clearBtn');if(cb)cb.hidden=!(whFrom||whTo||whMode);const f=$('fromIn'),t=$('toIn'),v=$('viaIn');if(v&&document.activeElement!==v)v.value='';if(document.activeElement!==f)f.value=whFrom?whFrom.name:'';if(document.activeElement!==t)t.value=whTo?whTo.name:'';return;}const cb=$('clearBtn');if(cb)cb.hidden=!(from||to||via);const f=$('fromIn'),t=$('toIn'),v=$('viaIn');if(document.activeElement!==v)v.value=via?via.name:'';if(document.activeElement!==f)f.value=from?from.name:'';if(document.activeElement!==t)t.value=to?to.name:'';}
 makeCombo($('viaIn'),$('viaList'),p=>{via=p;selected=null;renderInfo();syncFields();recompute(true);});
 $('viaIn').addEventListener('input',e=>{if(!e.target.value.trim()&&via){via=null;recompute(false);}});
 $('comboRow').querySelectorAll('button').forEach(b=>b.onclick=()=>{store.foot=b.dataset.f;save();recompute(false);fitRoute();});
-$('clearBtn').onclick=()=>{if(store.wh){whClear();setSheet('peek');animateTo(fitView());return;}from=null;to=null;via=null;selected=null;renderInfo();syncFields();recompute(false);setSheet('peek');animateTo(fitView());};
-$('swapBtn').onclick=()=>{if(store.wh){const x=whFrom;whFrom=whTo;whTo=x;whUpdateRoute();return;}selected=null;renderInfo();const x=from;from=to;to=x;syncFields();recompute(true);};
+$('clearBtn').onclick=()=>{if(store.lot){lotClear();setSheet('peek');animateTo(fitView());return;}if(store.wh){whClear();setSheet('peek');animateTo(fitView());return;}from=null;to=null;via=null;selected=null;renderInfo();syncFields();recompute(false);setSheet('peek');animateTo(fitView());};
+$('swapBtn').onclick=()=>{if(store.lot){const x=lotFrom;lotFrom=lotTo;lotTo=x;lotUpdate();return;}if(store.wh){const x=whFrom;whFrom=whTo;whTo=x;whUpdateRoute();return;}selected=null;renderInfo();const x=from;from=to;to=x;syncFields();recompute(true);};
 
 /* ---------- modes ---------- */
 const WH_FORK='<path d="M4 3.5v15.5M4 19H1.5M7 17.5V11h7.5l2 3.5v3M9.5 11V6h5v5"/><circle cx="9" cy="19" r="1.7"/><circle cx="15.5" cy="19" r="1.7"/>';
 const WH_SPEED={walk:83.3,run:160,bike:268,drive:322};/* metres a minute; a forklift tops out near 12 mph */
 const whModeId=()=>WH_SPEED[mode]?mode:'drive';
 function renderModes(){
+  if(store.lot){const cur=lotModeId();$('modes').innerHTML=MODES.filter(m=>m.id!=='combo').map(m=>{const id=m.id,p=lotPlans[id],t=p?fmtTime(p.total):'none';return '<button class="mode" type="button" data-m="'+id+'" aria-pressed="'+(cur===id)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+m.icon+'</svg><b>'+m.label+'</b><small>'+t+'</small></button>';}).join('');
+    $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{mode=b.dataset.m;store.mode=mode;save();renderModes();renderRoute();});return;}
   if(store.wh){const cur=whModeId();$('modes').innerHTML=MODES.filter(m=>m.id!=='combo').map(m=>{const id=m.id,t=whRoute?fmtTime(whRoute.m/WH_SPEED[id]):'none';return '<button class="mode" type="button" data-m="'+id+'" aria-pressed="'+(cur===id)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(id==='drive'?WH_FORK:m.icon)+'</svg><b>'+(id==='drive'?'Forklift':m.label)+'</b><small>'+t+'</small></button>';}).join('');
     $('modes').querySelectorAll('.mode').forEach(b=>b.onclick=()=>{mode=b.dataset.m;store.mode=mode;save();renderModes();renderRoute();});return;}
   $('modes').innerHTML=MODES.map(m=>{const r=routes[m.id];const flag=r&&r.flag?'<i class="flag" title="Exhaustion"></i>':'';
@@ -1723,6 +1910,7 @@ function fitRoute(){if(!cur)return;const pts=[];cur.segs.forEach(g=>{pts.push(g.
 function passes(r){const out=[];places.filter(p=>p.kind==='lm'&&p!==from&&p!==to).forEach(l=>{let ok=false;for(const g of r.segs){if(g.cls<0)continue;const dx=g.b[0]-g.a[0],dy=g.b[1]-g.a[1],l2=dx*dx+dy*dy;let t=l2?((l.x-g.a[0])*dx+(l.y-g.a[1])*dy)/l2:0;t=Math.max(0,Math.min(1,t));if(Math.hypot(g.a[0]+dx*t-l.x,g.a[1]+dy*t-l.y)<22){ok=true;break;}}if(ok)out.push(l.name);});return out;}
 function renderRoute(){
   const sec=$('routeSec');
+  if(store.lot){sec.innerHTML=lotRouteHtml();lotRouteWire();return;}
   if(store.wh){sec.innerHTML=whRouteHtml();return;}
   if(!from||!to){sec.innerHTML='<p class="empty">Pick a start and a destination, or tap two places on the map.</p>';return;}
   if(from===to){sec.innerHTML='<p class="empty">Start and destination are the same place.</p>';return;}
@@ -1765,21 +1953,21 @@ $('jock').onchange=e=>{store.jock=e.target.checked;save();recompute(false);};
 $('bldgChk').checked=store.bldg!==false;
 $('bldgChk').onchange=e=>{store.bldg=e.target.checked;save();draw();};
 $('walkRow').querySelectorAll('button').forEach(b=>b.onclick=()=>{store.walkFree=b.dataset.w==='free';save();recompute(false);fitRoute();});
-function syncLayers(){document.body.classList.toggle('whmode',!!store.wh);$('ovlSel').value=store.hood?'hood':(store.wealth?'wealth':'');$('lyrCave').setAttribute('aria-pressed',String(!!store.caves));$('domSel').value=store.wh?'warehouse':'';$('whleg').hidden=!store.wh;$('homeleg').hidden=!(!store.wh&&!store.caves&&!store.wealth);$('whRe').hidden=!store.dm;$('wleg').hidden=!store.wealth;const l2=store.level===2;$('lvlRow').hidden=!store.caves;$('lvl1').setAttribute('aria-pressed',String(!l2));$('lvl2').setAttribute('aria-pressed',String(l2));}
+function syncLayers(){document.body.classList.toggle('whmode',!!store.wh);document.body.classList.toggle('lotmode',!!store.lot);$('ovlSel').value=store.hood?'hood':(store.wealth?'wealth':'');$('lyrCave').setAttribute('aria-pressed',String(!!store.caves));$('domSel').value=store.wh?'warehouse':(store.lot?'lot':'');$('whleg').hidden=!store.wh;$('lotleg').hidden=!store.lot;$('homeleg').hidden=!(!store.wh&&!store.lot&&!store.caves&&!store.wealth);$('whRe').hidden=!store.dm;$('wleg').hidden=!store.wealth;const l2=store.level===2;$('lvlRow').hidden=!store.caves;$('lvl1').setAttribute('aria-pressed',String(!l2));$('lvl2').setAttribute('aria-pressed',String(l2));}
 $('lvl1').onclick=()=>{store.level=1;save();syncLayers();draw();};
 $('lvl2').onclick=()=>{store.level=2;save();syncLayers();draw();};
-$('ovlSel').onchange=()=>{const v=$('ovlSel').value;store.wealth=v==='wealth';store.hood=v==='hood';if(v){store.caves=false;store.wh=false;}save();syncLayers();renderInfo();draw();};
-$('lyrCave').onclick=()=>{store.caves=!store.caves;if(store.caves){store.hood=false;store.wealth=false;store.wh=false;}save();syncLayers();renderInfo();draw();};
-$('domSel').onchange=()=>{store.wh=$('domSel').value==='warehouse';whMode=null;whHint('');if(!store.wh)$('info').classList.remove('whc');if(store.wh){store.hood=false;store.wealth=false;store.caves=false;}save();syncLayers();renderInfo();syncFields();renderModes();renderRoute();draw();};
+$('ovlSel').onchange=()=>{const v=$('ovlSel').value;store.wealth=v==='wealth';store.hood=v==='hood';if(v){store.caves=false;store.wh=false;store.lot=false;}save();syncLayers();renderInfo();draw();};
+$('lyrCave').onclick=()=>{store.caves=!store.caves;if(store.caves){store.hood=false;store.wealth=false;store.wh=false;store.lot=false;}save();syncLayers();renderInfo();draw();};
+$('domSel').onchange=()=>{const dv=$('domSel').value;store.wh=dv==='warehouse';store.lot=dv==='lot';whMode=null;whHint('');if(!store.wh&&!store.lot)$('info').classList.remove('whc');if(store.wh||store.lot){store.hood=false;store.wealth=false;store.caves=false;}if(store.lot){lotMin=clockMin();lotReplan();}save();syncLayers();renderInfo();syncFields();renderModes();renderRoute();updateTraffic();draw();};
 $('whHint').onclick=()=>{whMode=null;whHint('');};
 $('whRe').onclick=()=>{store.whSeed=(Math.random()*1e9)|0;whHomes=null;save();draw();};
 if(location.hash==='#warehouse'){store.dm=true;save();}
 store.whUnlock=true;
 if(!store.whUnlock)store.wh=false;
 $('domWrap').hidden=!store.whUnlock;
-syncLayers();
+syncLayers();if(store.lot){lotMin=clockMin();lotChip();}
 $('kwikChk').onchange=e=>{store.kwik=e.target.checked;save();draw();};
-$('startT').onchange=e=>{store.start=e.target.value||'15:15';save();updateTraffic();recompute(false);draw();};
+$('startT').onchange=e=>{store.start=e.target.value||'15:15';save();updateTraffic();recompute(false);if(store.lot)lotGo();else draw();};
 $('themeBtn').onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark';readColors();draw();};
 new MutationObserver(()=>{readColors();draw();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{readColors();draw();});
@@ -1805,10 +1993,10 @@ function openTime(){$('mT').value=store.start||'15:15';$('mD').value=store.day||
 $('tchip').onclick=openTime;
 $('keyBtn').onclick=()=>{const l=$('legend');l.hidden=!l.hidden;$('keyBtn').setAttribute('aria-expanded',String(!l.hidden));};
 $('tmCancel').onclick=()=>{$('timeModal').hidden=true;};
-$('timeForm').onsubmit=e=>{e.preventDefault();store.start=$('mT').value||'15:15';store.day=$('mD').value;save();$('startT').value=store.start;$('timeModal').hidden=true;updateTraffic();recompute(false);draw();};
+$('timeForm').onsubmit=e=>{e.preventDefault();store.start=$('mT').value||'15:15';store.day=$('mD').value;save();$('startT').value=store.start;$('timeModal').hidden=true;updateTraffic();recompute(false);if(store.lot)lotGo();else draw();};
 $('timeModal').addEventListener('keydown',e=>{if(e.key==='Escape'){$('timeModal').hidden=true;}});
 $('timeModal').addEventListener('mousedown',e=>{if(e.target===$('timeModal'))$('timeModal').hidden=true;});
-if(location.hash==='#test')window.__hm={whSnap,whFindRoute,whNavBuild,get whFrom(){return whFrom;},get whTo(){return whTo;},get whMode(){return whMode;},get whRoute(){return whRoute;},whCellZone,whZone,whZoneAt,WH_PX,WH_PY,WH_X0,WH_Y0,golfPaths:()=>GOLF_PATHS,golfHoles:()=>GOLF_HOLES,fairPaths:()=>FAIR_PATHS,getView:()=>({s:V.s,x:V.x,y:V.y}),campusPaths:()=>CAMPUS_PATHS,places,computeRoute,analyse,store,E,setView:(sc,wx,wy)=>{V={s:sc,x:cssW/2-wx*sc,y:cssH/2-wy*sc,init:true};draw();}};
+if(location.hash==='#test')window.__hm={lotSim,lotPlan,lotGap,LOT_DEF,lotNext,lotGo,get lotMin(){return lotMin;},get lotPlans(){return lotPlans;},whSnap,whFindRoute,whNavBuild,get whFrom(){return whFrom;},get whTo(){return whTo;},get whMode(){return whMode;},get whRoute(){return whRoute;},whCellZone,whZone,whZoneAt,WH_PX,WH_PY,WH_X0,WH_Y0,golfPaths:()=>GOLF_PATHS,golfHoles:()=>GOLF_HOLES,fairPaths:()=>FAIR_PATHS,getView:()=>({s:V.s,x:V.x,y:V.y}),campusPaths:()=>CAMPUS_PATHS,places,computeRoute,analyse,store,E,setView:(sc,wx,wy)=>{V={s:sc,x:cssW/2-wx*sc,y:cssH/2-wy*sc,init:true};draw();}};
 
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 let lastTap=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<320&&!e.target.closest('input,select,textarea,button,.modal,.panel,.info'))e.preventDefault();lastTap=n;},{passive:false});
