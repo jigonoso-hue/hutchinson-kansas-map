@@ -1318,20 +1318,21 @@ function lotCliff(i,x,y,z,m,A){
   B.bits.forEach(b=>{const by=y+h*.6+(b.y-h)*A+Math.sin(m*.05+b.ph)*3*A;lotChunk(x+b.x,by,b.r*(.6+.4*A),c,b.ph);});
   for(let k=0;k<4;k++){const mx=x+w*(.1+.27*k)+Math.sin(m*.02+k*2+i)*22,my=y+h+D*(.28+.15*k);const mg=ctx.createRadialGradient(mx,my,2,mx,my,60);mg.addColorStop(0,'rgba(190,205,240,'+(.13*A)+')');mg.addColorStop(1,'rgba(190,205,240,0)');ctx.fillStyle=mg;ctx.save();ctx.translate(mx,my);ctx.scale(1,.28);ctx.translate(-mx,-my);ctx.beginPath();ctx.arc(mx,my,60,0,6.2832);ctx.fill();ctx.restore();}
 }
-function lotCircleLot(i,cx,cy,c,w){
-  const rings=w>=310?[[58,78],[86,106],[114,134]]:[[58,78],[86,106]],f=.36;
+function lotCircleLot(i,cx,cy,c,w,h){
+  /* the same tilt as the island top: wide ellipses sized to fit the island */
+  const f=.6,R=Math.min(w*.45,h*.45/f),rings=(w>=310?[[.36,.56],[.6,.8],[.84,1]]:[[.4,.68],[.72,1]]).map(q=>[q[0]*R,q[1]*R]);
   ctx.save();ctx.translate(cx,cy);ctx.scale(1,f);
-  rings.forEach((rg,ri)=>{const r0=rg[0],r1=rg[1],rm=(r0+r1)/2,n=Math.round(6.2832*rm/8.5);
+  rings.forEach((rg,ri)=>{const r0=rg[0],r1=rg[1],rm=(r0+r1)/2,n=Math.round(6.2832*rm/9),cl=(r1-r0)*.6;
     ctx.fillStyle='rgba(8,9,14,.3)';ctx.beginPath();ctx.arc(0,0,r1,0,6.2832);ctx.moveTo(r0,0);ctx.arc(0,0,r0,0,6.2832);ctx.fill('evenodd');
-    ctx.strokeStyle='rgba(235,235,225,.4)';ctx.lineWidth=1.7;ctx.beginPath();for(let k=0;k<n;k++){const a=k/n*6.2832,co=Math.cos(a),si=Math.sin(a);ctx.moveTo(co*r0,si*r0);ctx.lineTo(co*r1,si*r1);}ctx.stroke();
+    ctx.strokeStyle='rgba(235,235,225,.4)';ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<n;k++){const a=k/n*6.2832,co=Math.cos(a),si=Math.sin(a);ctx.moveTo(co*r0,si*r0);ctx.lineTo(co*r1,si*r1);}ctx.stroke();
     ctx.strokeStyle=lotRgba(c,.6);ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r0,0,6.2832);ctx.moveTo(r1,0);ctx.arc(0,0,r1,0,6.2832);ctx.stroke();
     for(let k=0;k<n;k++){if(lotRnd(i,k+ri*211,5)>=.5)continue;const a=(k+.5)/n*6.2832;ctx.save();ctx.translate(Math.cos(a)*rm,Math.sin(a)*rm);ctx.rotate(a);
-      ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-7.5,-2.2,16,5.4);ctx.fillStyle=LOT_CARS[Math.floor(lotRnd(i,k+ri*211,9)*LOT_CARS.length)];ctx.beginPath();ctx.roundRect(-8,-2.7,16,5.4,1.6);ctx.fill();ctx.fillStyle='rgba(10,14,22,.65)';ctx.fillRect(-3,-2.1,6,4.2);ctx.restore();}});
+      ctx.fillStyle='rgba(0,0,0,.4)';ctx.fillRect(-cl/2+.8,-2.6,cl,6.2);ctx.fillStyle=LOT_CARS[Math.floor(lotRnd(i,k+ri*211,9)*LOT_CARS.length)];ctx.beginPath();ctx.roundRect(-cl/2,-3.1,cl,6.2,1.8);ctx.fill();ctx.fillStyle='rgba(10,14,22,.65)';ctx.fillRect(-cl*.18,-2.4,cl*.36,4.8);ctx.restore();}});
   ctx.restore();}
 function lotMonument(K,cx,cy,c,m,seed){
-  ctx.save();ctx.translate(cx,cy);ctx.scale(1.5,1.5);
-  const ink=lotInk,shadow=()=>{ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(8,3,30,8,0,0,6.2832);ctx.fill();};
-  const plinth=(w,hg,col)=>{ctx.fillStyle=lotShade(col,.55);ctx.fillRect(-w/2,-hg,w,hg);ctx.fillStyle=col;ctx.fillRect(-w/2,-hg-4,w,4);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(-w/2,-hg-4,w,1.2);ctx.strokeStyle=ink;ctx.lineWidth=.9;ctx.strokeRect(-w/2,-hg-4,w,hg+4);return -hg-4;};
+  ctx.save();ctx.translate(cx,cy);ctx.scale(1.22,1.22);
+  const ink=lotInk,shadow=()=>{ctx.fillStyle='rgba(0,0,0,.42)';ctx.beginPath();ctx.ellipse(8,3,32,15,0,0,6.2832);ctx.fill();};
+  const plinth=(w,hg,col)=>{ctx.fillStyle=lotShade(col,.55);ctx.fillRect(-w/2,-hg,w,hg);ctx.fillStyle=col;ctx.fillRect(-w/2,-hg-8,w,8);ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(-w/2,-hg-8,w,1.4);ctx.strokeStyle=ink;ctx.lineWidth=.9;ctx.strokeRect(-w/2,-hg-8,w,hg+8);return -hg-8;};
   shadow();
   if(K==='school'){const t=plinth(34,10,'#8C8478');ctx.fillStyle='#7A4132';ctx.fillRect(-9,t-48,18,48);ctx.fillStyle='#A05E46';ctx.fillRect(-9,t-48,12,48);ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.strokeRect(-9,t-48,18,48);
     ctx.fillStyle='#E8B923';ctx.beginPath();ctx.moveTo(-10,t-54);ctx.quadraticCurveTo(-10,t-70,0,t-72);ctx.quadraticCurveTo(10,t-70,10,t-54);ctx.lineTo(13,t-50);ctx.lineTo(-13,t-50);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#8A6A10';ctx.beginPath();ctx.arc(0,t-49,2.6,0,6.2832);ctx.fill();}
@@ -1364,9 +1365,9 @@ function lotIsland(i,x,y,z,m,A){
   ctx.fillStyle=lotRgba(c,med?.0:.09);ctx.fillRect(x,y,w,h);
   const g=ctx.createRadialGradient(x+w/2,y+h/2,10,x+w/2,y+h/2,Math.max(w,h)*.7);g.addColorStop(0,lotRgba(med?'#FFE9B0':c,.2));g.addColorStop(1,lotRgba(c,0));ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
   ctx.save();ctx.translate(x+w/2,y+h/2);ctx.scale(.86,.86);ctx.translate(-w/2,-h/2);
-  const K=d.k,cx=w/2,cy=h/2+16;
+  const K=d.k,cx=w/2,cy=h/2+10;
   /* rows of circular parking around the middle, where the monument stands */
-  lotCircleLot(i,cx,cy,c,w);lotBloom(cx,cy-22,100,med?'#FFE9B0':c,.22);
+  lotCircleLot(i,cx,cy,c,w,h);lotBloom(cx,cy-22,100,med?'#FFE9B0':c,.22);
   ctx.restore();
   /* depth near the rim */
   if(A>.02){lotTrace(i,x,y,A);ctx.lineWidth=10;ctx.strokeStyle='rgba(0,0,0,.2)';ctx.stroke();}
@@ -1391,7 +1392,7 @@ function drawLot(){
   const wx0=-V.x/z,wy0=-V.y/z,wx1=(cssW-V.x)/z,wy1=(cssH-V.y)/z;
   ctx.save();ctx.setTransform(dpr*z,0,0,dpr*z,dpr*V.x,dpr*V.y);
   lotAbyss(z,m,wx0,wy0,wx1,wy1);
-  const A=lotJag(m);LOT_DEF.forEach((d,i)=>lotCliff(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotIsland(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotMonument(d.k,S.x[i]+d.w/2,S.y[i]+d.h/2+14,d.c,m,i));
+  const A=lotJag(m);LOT_DEF.forEach((d,i)=>lotCliff(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotIsland(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotMonument(d.k,S.x[i]+d.w/2,S.y[i]+d.h/2+9,d.c,m,i));
   const ring=(i,col,lw)=>{lotTrace(i,S.x[i],S.y[i],A);ctx.lineJoin='round';ctx.lineWidth=(lw+4)/z;ctx.strokeStyle=col;ctx.stroke();};
   if(lotFrom!==null)ring(lotFrom,'#4CD38B',3);if(lotTo!==null)ring(lotTo,'#FF6B5E',3);
   if(lotHi){lotHi.forEach(i=>ring(i,'#FFD25A',3.5));const a=LOT_DEF[lotHi[0]],b=LOT_DEF[lotHi[1]],i=lotHi[0],j=lotHi[1];
