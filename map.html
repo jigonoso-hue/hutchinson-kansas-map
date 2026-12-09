@@ -1112,7 +1112,7 @@ function drawWarehouse(){
 
 /* ---------- the Back Lot: lit parking lots adrift as islands in an inky abyss ---------- */
 /* Units are feet. The clock drives everything: the lots drift wildly and bump each other every hour, and at midnight they close up into one big lot. */
-const LOT_BIG=[203,515],LOT_ARENA=[40,100,1280,1620];
+const LOT_BIG=[0,0],LOT_ARENA=[20,190,1300,1510];
 const LOT_DEF=[
  {id:1,k:'school',n:'School Lot',w:300,h:180,rx:80,ry:0,c:'#E5C21F',d:'Buses idle in rows. Nobody is driving them.'},
  {id:2,k:'dillons',n:'Dillons Lot',w:290,h:195,rx:375,ry:-30,c:'#4B8BF0',d:'Cart corrals, and one cart that keeps rolling.'},
@@ -1131,6 +1131,32 @@ const LOT_FPM={walk:273,run:525,bike:879,drive:1200};/* feet a minute */
 const LOT_CARS=['#C9CED3','#B23A3A','#2E5DA8','#E8E4D6','#3A3F46','#6B8E5A','#D9B93C','#8E5AA8'];
 let lotSt=null,lotMin=null,lotAnim=0,lotFrom=null,lotTo=null,lotPlans={},lotPlanT0=0,lotHi=null;
 const lotRnd=(a,b,c)=>whHash(a,b,c)/4294967296;
+/* The tops are puzzle pieces. Each lot has a parking-ring disc; every point of the joined island belongs to the disc it is closest to (distance minus the disc's size, roughed up with noise), and an outer coast of its own noise. The cells are ray-marched into outlines, so rings never get cut and neighbours interlock. */
+function lotGeom(){
+  const f=.6,n=LOT_DEF.length,sm=t=>t*t*(3-2*t);
+  const vn=(x,y,sd)=>{const ix=Math.floor(x),iy=Math.floor(y),fx=sm(x-ix),fy=sm(y-iy),h=(a,b)=>lotRnd(a+64,b+64,sd);return (h(ix,iy)*(1-fx)+h(ix+1,iy)*fx)*(1-fy)+(h(ix,iy+1)*(1-fx)+h(ix+1,iy+1)*fx)*fy;};
+  const Rs=[100,106,90,96,110,98,102,98,90,96,104,94];
+  const order=[4,1,3,5,7,10,0,2,6,8,9,11],X=new Array(n),Y=new Array(n),CX=660,CY=850;
+  const ang0=lotRnd(3,3,3)*6.28;
+  order.forEach((id,k)=>{if(k===0){X[id]=0;Y[id]=0;return;}const ring=k<=5?1:2,a=k<=5?ang0+(k-1)/5*6.2832+(lotRnd(id,1,2)-.5)*.5:ang0+.5+(k-6)/6*6.2832+(lotRnd(id,2,2)-.5)*.4,r=ring===1?Rs[4]+Rs[id]+34+lotRnd(id,3,2)*30:2*(Rs[4]+100)+40+lotRnd(id,4,2)*50;X[id]=Math.cos(a)*r;Y[id]=Math.sin(a)*r;});
+  for(let it=0;it<400;it++){
+    for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){const dx=X[b]-X[a],dy=Y[b]-Y[a],d=Math.hypot(dx,dy)||1,need=Rs[a]+Rs[b]+30;if(d<need){const k=(need-d)/2/d;if(a===4){X[b]+=dx*k*2;Y[b]+=dy*k*2;}else if(b===4){X[a]-=dx*k*2;Y[a]-=dy*k*2;}else{X[a]-=dx*k;Y[a]-=dy*k;X[b]+=dx*k;Y[b]+=dy*k;}}}
+    for(let a=0;a<n;a++)if(a!==4){const d=Math.hypot(X[a],Y[a])||1,pl=.8;X[a]-=X[a]/d*pl;Y[a]-=Y[a]/d*pl;}}
+  const SX=X.map(v=>CX+v),SY=Y.map(v=>CY+v*f);/* the rings are ellipses: stretch y by the tilt */
+  const fv=(i,px,py)=>Math.hypot(px-SX[i],(py-SY[i])/f)-Rs[i]-(6*(vn(px/70,py/70,i)*2-1)+3*(vn(px/28,py/28,i+50)*2-1));
+  const own=(px,py)=>{let b=1e9,bi=-1;for(let i=0;i<n;i++){const v=fv(i,px,py);if(v<b){b=v;bi=i;}}
+    const rr=Math.hypot(px-CX,(py-CY)/f),fill=44*(1-sm(Math.min(1,Math.max(0,(rr-300)/120)))),M=22+14*vn(px/95,py/95,901)+5*vn(px/26,py/26,902);
+    return b-fill<=M?bi:-1;};
+  const N=72;
+  LOT_DEF.forEach((d,i)=>{
+    const pts=[];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(let k=0;k<N;k++){const a=k/N*6.2832,dx=Math.cos(a),dy=Math.sin(a)*f;let t=0;
+      while(t<Rs[i]+160){const q=t+4;if(own(SX[i]+dx*q,SY[i]+dy*q)!==i)break;t=q;}
+      let lo=t,hi=t+4;for(let b=0;b<6;b++){const mid=(lo+hi)/2;if(own(SX[i]+dx*mid,SY[i]+dy*mid)===i)lo=mid;else hi=mid;}
+      const px=SX[i]+dx*lo,py=SY[i]+dy*lo;pts.push([px,py,Math.sin(a)>=-.001]);x0=Math.min(x0,px);y0=Math.min(y0,py);x1=Math.max(x1,px);y1=Math.max(y1,py);}
+    d.rx=x0;d.ry=y0;d.w=x1-x0;d.h=y1-y0;d.cx=SX[i]-x0;d.cy=SY[i]-y0;d.R=Rs[i];d.poly=pts.map(q=>({px:q[0]-x0,py:q[1]-y0,low:q[2]}));});
+}
+lotGeom();
 const lotRgba=(h,a)=>{const n=parseInt(h.slice(1),16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')';};
 const lotMinNow=()=>Math.floor(((lotMin===null?clockMin():lotMin)%1440+1440)%1440);
 const lotPhase=m=>m<20?'One lot':(m>=1410?'Closing up':'Adrift');
@@ -1141,7 +1167,7 @@ function lotSim(){
   if(lotSt)return lotSt;
   const n=LOT_DEF.length,sx=LOT_DEF.map(d=>LOT_BIG[0]+d.rx),sy=LOT_DEF.map(d=>LOT_BIG[1]+d.ry);
   const X=sx.slice(),Y=sy.slice(),VX=new Array(n).fill(0),VY=new Array(n).fill(0),mass=LOT_DEF.map(d=>d.w*d.h);
-  const snap=()=>({x:X.slice(),y:Y.slice()}),out=[snap()],cx0=LOT_BIG[0]+457,cy0=LOT_BIG[1]+335,cxA=(LOT_ARENA[0]+LOT_ARENA[2])/2,cyA=(LOT_ARENA[1]+LOT_ARENA[3])/2;
+  const snap=()=>({x:X.slice(),y:Y.slice()}),out=[snap()],cx0=660,cy0=850,cxA=(LOT_ARENA[0]+LOT_ARENA[2])/2,cyA=(LOT_ARENA[1]+LOT_ARENA[3])/2;
   let P=null;
   const bump=(i,j)=>{const a=LOT_DEF[i],b=LOT_DEF[j],ox=Math.min(X[i]+a.w,X[j]+b.w)-Math.max(X[i],X[j]),oy=Math.min(Y[i]+a.h,Y[j]+b.h)-Math.max(Y[i],Y[j]);if(ox<=0||oy<=0)return;
     const mi=mass[i],mj=mass[j],t=mi+mj;
@@ -1162,13 +1188,16 @@ function lotSim(){
         for(let i=0;i<n;i++){const d=LOT_DEF[i];X[i]+=VX[i]*.5;Y[i]+=VY[i]*.5;
           if(X[i]<LOT_ARENA[0]){X[i]=LOT_ARENA[0];VX[i]=Math.abs(VX[i]);}else if(X[i]+d.w>LOT_ARENA[2]){X[i]=LOT_ARENA[2]-d.w;VX[i]=-Math.abs(VX[i]);}
           if(Y[i]<LOT_ARENA[1]){Y[i]=LOT_ARENA[1];VY[i]=Math.abs(VY[i]);}else if(Y[i]+d.h>LOT_ARENA[3]){Y[i]=LOT_ARENA[3]-d.h;VY[i]=-Math.abs(VY[i]);}}
-        for(let p=0;p<2;p++)for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)bump(i,j);}
+        if(m>=40)for(let p=0;p<2;p++)for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)bump(i,j);}
     }
     out.push(snap());
   }
   lotSt=out;return out;
 }
-function lotGap(S,i,j){const a=LOT_DEF[i],b=LOT_DEF[j];const dx=Math.max(0,Math.max(S.x[i],S.x[j])-Math.min(S.x[i]+a.w,S.x[j]+b.w)),dy=Math.max(0,Math.max(S.y[i],S.y[j])-Math.min(S.y[i]+a.h,S.y[j]+b.h));return Math.hypot(dx,dy);}
+function lotGap(S,i,j){const a=LOT_DEF[i],b=LOT_DEF[j];const dx=Math.max(0,Math.max(S.x[i],S.x[j])-Math.min(S.x[i]+a.w,S.x[j]+b.w)),dy=Math.max(0,Math.max(S.y[i],S.y[j])-Math.min(S.y[i]+a.h,S.y[j]+b.h)),g0=Math.hypot(dx,dy);
+  if(g0>64)return g0;/* close: measure between the actual outlines */
+  const A=a.poly,B=b.poly;let best=1e9;for(let p=0;p<A.length;p+=3){const ax=S.x[i]+A[p].px,ay=S.y[i]+A[p].py;for(let q=0;q<B.length;q+=3){const d=Math.hypot(ax-S.x[j]-B[q].px,ay-S.y[j]-B[q].py);if(d<best)best=d;}}
+  return Math.max(0,best-8);}
 /* Earliest way from island a to island b, leaving at minute t0: walk to an edge, wait for the gap to close enough, cross, repeat. Looks a full day ahead, which always includes midnight. */
 function lotPlan(a,b,md,t0){
   const n=LOT_DEF.length,lim=LOT_LIM[md],sp=LOT_FPM[md],st=lotSim(),arr=new Array(n).fill(Infinity),prev=new Array(n).fill(null),done=new Array(n).fill(false);arr[a]=t0;
@@ -1181,7 +1210,9 @@ function lotPlan(a,b,md,t0){
 }
 function lotNext(i){const st=lotSim(),m=lotMinNow();const now=[];for(let j=0;j<LOT_DEF.length;j++)if(j!==i&&lotGap(st[m],i,j)<=5)now.push(j);
   if(now.length)return {now};for(let t=m+1;t<=m+1440;t++){const S=st[t%1440];for(let j=0;j<LOT_DEF.length;j++)if(j!==i&&lotGap(S,i,j)<=5)return {j,t,dt:t-m};}return null;}
-function lotAt(wx,wy){const S=lotSim()[lotMinNow()];for(let i=LOT_DEF.length-1;i>=0;i--){const d=LOT_DEF[i];if(wx>=S.x[i]-4&&wx<=S.x[i]+d.w+4&&wy>=S.y[i]-4&&wy<=S.y[i]+d.h+4)return i;}return -1;}
+function lotAt(wx,wy){const S=lotSim()[lotMinNow()],ord=lotOrder(S).reverse();for(const i of ord){const d=LOT_DEF[i],px=wx-S.x[i],py=wy-S.y[i];if(px<-6||py<-6||px>d.w+6||py>d.h+6)continue;const P=d.poly;let ins=false;for(let a=0,b=P.length-1;a<P.length;b=a++){if((P[a].py>py)!==(P[b].py>py)&&px<(P[b].px-P[a].px)*(py-P[a].py)/(P[b].py-P[a].py)+P[a].px)ins=!ins;}if(ins||Math.hypot(px-d.cx,(py-d.cy)/.6)<d.R)return i;}return -1;}
+/* back to front, so the pieces nearest the viewer draw last */
+function lotOrder(S){return LOT_DEF.map((d,i)=>i).sort((a,b)=>(S.y[a]+LOT_DEF[a].cy)-(S.y[b]+LOT_DEF[b].cy));}
 function lotChip(){const chip=$('tchip');if(!chip||!store.lot)return;const m=clockMin();chip.innerHTML='<b>'+clock(store.start,0)+'</b><span>Back Lot</span><span class="lv lv'+(m<20?0:1)+'">'+lotPhase(m)+'</span>';chip.title='Tap to change the time. The lots drift every hour and close up at midnight.';}
 function lotReplan(){lotHi=null;lotPlans={};if(lotFrom!==null&&lotTo!==null&&lotFrom!==lotTo){lotPlanT0=clockMin();['walk','run','bike','drive'].forEach(md=>{lotPlans[md]=lotPlan(lotFrom,lotTo,md,lotPlanT0);});}}
 function lotUpdate(){lotReplan();syncFields();renderModes();renderRoute();draw();}
@@ -1240,20 +1271,17 @@ const lotOutl={};
 /* Each top is an organic, lumpy blob that wraps its parking rings. Slots overlap a little and the blobs swell as the lots join, so one lot can meet several others and the whole becomes one rough island. */
 function lotBase(i){
   if(lotOutl[i])return lotOutl[i];
-  const d=LOT_DEF[i],w=d.w,h=d.h,hw=w/2,hh=h/2,N=30;
-  const ph=[lotRnd(i,61,1)*6.28,lotRnd(i,62,1)*6.28,lotRnd(i,63,1)*6.28],lb=[[lotRnd(i,64,1)*6.28,.08+lotRnd(i,65,1)*.06],[lotRnd(i,66,1)*6.28,.07+lotRnd(i,67,1)*.06],[lotRnd(i,68,1)*6.28,-.045-lotRnd(i,69,1)*.02]];
-  const lump=a=>{let v=.03*Math.sin(3*a+ph[0])+.025*Math.sin(5*a+ph[1])+.018*Math.sin(9*a+ph[2]);lb.forEach(q=>{const dd=Math.atan2(Math.sin(a-q[0]),Math.cos(a-q[0]));v+=q[1]*Math.exp(-dd*dd/.16);});return Math.max(-.06,v);};
-  const pts=[];for(let k=0;k<N;k++){const a=k/N*6.2832,co=Math.cos(a),si=Math.sin(a),L=1+lump(a),x=hw*.99*Math.sign(co)*Math.pow(Math.abs(co),.62),y=hh*.99*Math.sign(si)*Math.pow(Math.abs(si),.62);pts.push({px:hw+x*L,py:hh+y*L,low:si>=-.001});}
-  const lowAll=pts.filter(p=>p.low),step=Math.max(1,Math.ceil(lowAll.length/9)),cliff=[];lowAll.forEach((p,k)=>{if(k%step===0||k===lowAll.length-1)cliff.push(p);});
+  const d=LOT_DEF[i],w=d.w,h=d.h,pts=d.poly;
+  const lowAll=pts.filter(p=>p.low),step=Math.max(1,Math.ceil(lowAll.length/10)),cliff=[];lowAll.forEach((p,k)=>{if(k%step===0||k===lowAll.length-1)cliff.push(p);});
   const bits=[];for(let k=0;k<6;k++)bits.push({x:(lotRnd(i,k,41)*1.4-.2)*w,y:h+34+lotRnd(i,k,42)*90,r:4+lotRnd(i,k,43)*9,ph:lotRnd(i,k,44)*6.28});
   return lotOutl[i]={pts,cliff,bits};
 }
-function lotEdgePt(i,a){const P=lotBase(i).pts,d=LOT_DEF[i],cx=d.w/2,cy=d.h/2+3.5,dx=Math.cos(a),dy=Math.sin(a);let best=1e9,pt=[cx,cy];
+function lotEdgePt(i,a){const P=lotBase(i).pts,d=LOT_DEF[i],cx=d.cx,cy=d.cy+3.5,dx=Math.cos(a),dy=Math.sin(a);let best=1e9,pt=[cx,cy];
   for(let k=0;k<P.length;k++){const p=P[k],q=P[(k+1)%P.length],ex=q.px-p.px,ey=q.py-p.py,den=dx*ey-dy*ex;if(Math.abs(den)<1e-9)continue;const t=((p.px-cx)*ey-(p.py-cy)*ex)/den,u=((p.px-cx)*dy-(p.py-cy)*dx)/den;if(t>0&&u>=0&&u<=1&&t<best){best=t;pt=[cx+dx*t,cy+dy*t];}}
   return pt;}
 const lotJag=m=>{const e=k=>k*k*(3-2*k);return m<20?0:(m<45?e((m-20)/25):(m>=1410?1-e((m-1410)/30):1));};
-function lotTrace(i,x,y,sc){sc=sc||1;const P=lotBase(i).pts,d=LOT_DEF[i],cx=d.w/2,cy=d.h/2,n=P.length,V=P.map(p=>[x+cx+(p.px-cx)*sc,y+cy+(p.py-cy)*sc]);ctx.beginPath();ctx.moveTo((V[n-1][0]+V[0][0])/2,(V[n-1][1]+V[0][1])/2);for(let k=0;k<n;k++){const a=V[k],b=V[(k+1)%n];ctx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);}ctx.closePath();}
-function lotEdge(i,x,y,sc,c){lotTrace(i,x,y,sc);ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle=lotInk;ctx.stroke();ctx.lineWidth=4.4;ctx.strokeStyle=lotRgba(c,.95);ctx.stroke();}
+function lotTrace(i,x,y){const P=lotBase(i).pts,n=P.length,V=P.map(p=>[x+p.px,y+p.py]);ctx.beginPath();ctx.moveTo((V[n-1][0]+V[0][0])/2,(V[n-1][1]+V[0][1])/2);for(let k=0;k<n;k++){const a=V[k],b=V[(k+1)%n];ctx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);}ctx.closePath();}
+function lotEdge(i,x,y,sc,c){lotTrace(i,x,y);ctx.lineJoin='round';ctx.lineWidth=8.5;ctx.strokeStyle=lotInk;ctx.stroke();ctx.lineWidth=5.4;ctx.strokeStyle=lotRgba(c,.95);ctx.stroke();}
 /* the cliff: faceted rock hanging under the lot, drawn for every island before any top so no rock ever covers a lot */
 const lotInk='rgba(18,12,9,.85)';
 function lotChunk(bx,by,r,c,seed){const pts=[];for(let k=0;k<6;k++){const a=k/6*6.2832+seed,rad=r*(.7+.5*lotRnd(seed*100|0,k,91));pts.push([bx+Math.cos(a)*rad,by+Math.sin(a)*rad*.85]);}
@@ -1271,9 +1299,9 @@ function lotChain(ax,ay,len,sway,hook){
   ctx.beginPath();ctx.arc(ex,ey+6,5.5,-1.2,2.3);ctx.lineWidth=4;ctx.strokeStyle='#14161A';ctx.stroke();ctx.lineWidth=2.2;ctx.strokeStyle='#8B939C';ctx.stroke();
 }
 function lotCliff(i,x,y,z,m,A){
-  const A0=A;A=Math.max(A,.45);
+  const A0=A;A=1;
   const d=LOT_DEF[i],w=d.w,h=d.h,c=d.c,B=lotBase(i),low=B.cliff,n=low.length;if(n<3)return;
-  const sc=1+.1*(1-A0),Q=low.map(p=>[x+w/2+(p.px-w/2)*sc,y+h/2+(p.py-h/2)*sc]),D=(16+h*.34)*A,cx=x+w/2,bottom=y+h+D;
+  const Q=low.map(p=>[x+p.px,y+p.py]),D=14+h*.4,cx=x+d.cx,bottom=y+h+D;
   const prof=u=>Math.pow(Math.sin(Math.PI*Math.min(1,Math.max(0,u))),.6);
   const T=Q.map((q,k)=>{const u=k/(n-1),sh=prof(u);return [q[0]+(cx-q[0])*.3*sh+(lotRnd(i,k,72)-.5)*10,q[1]+D*sh*(.62+.4*lotRnd(i,k,71))];});
   const idx=[];for(let k=0;k<n-1;k+=2)idx.push(k);if(idx[idx.length-1]!==n-1)idx.push(n-1);
@@ -1319,7 +1347,7 @@ function lotCliff(i,x,y,z,m,A){
 }
 function lotCircleLot(i,cx,cy,c,w,h){
   /* the same tilt as the island top: wide ellipses sized to fit the island */
-  const f=.6,R=Math.min(w*.42,h*.40/f),rings=(w>=310?[[.36,.56],[.6,.8],[.84,1]]:[[.4,.68],[.72,1]]).map(q=>[q[0]*R,q[1]*R]);
+  const f=.6,R=LOT_DEF[i].R,rings=(R>=98?[[.36,.56],[.6,.8],[.84,1]]:[[.4,.68],[.72,1]]).map(q=>[q[0]*R,q[1]*R]);
   ctx.save();ctx.translate(cx,cy);ctx.scale(1,f);
   rings.forEach((rg,ri)=>{const r0=rg[0],r1=rg[1],rm=(r0+r1)/2,n=Math.round(6.2832*rm/9),cl=(r1-r0)*.6;
     ctx.fillStyle='rgba(8,9,14,.3)';ctx.beginPath();ctx.arc(0,0,r1,0,6.2832);ctx.moveTo(r0,0);ctx.arc(0,0,r0,0,6.2832);ctx.fill('evenodd');
@@ -1356,23 +1384,18 @@ function lotMonument(K,cx,cy,c,m,seed){
   ctx.restore();
 }
 function lotIsland(i,x,y,z,m,A){
-  const d=LOT_DEF[i],w=d.w,h=d.h,c=d.c,med=d.k==='park',sc=1+.1*(1-A);
-  /* lit halo, then the top with its dirt rim */
-  lotTrace(i,x,y,sc);ctx.save();ctx.shadowColor=lotRgba(c,.8);ctx.shadowBlur=32;ctx.fillStyle=med?'#1F4A2A':'#25272F';ctx.fill();ctx.restore();
-  lotTrace(i,x,y,sc);ctx.fillStyle=med?'#1F4A2A':'#25272F';ctx.fill();
+  const d=LOT_DEF[i],w=d.w,h=d.h,c=d.c,med=d.k==='park',base=med?'#1F4A2A':'#25272F';
+  /* lit halo, then the top; a thin same-colour stroke shuts any hairline seam between neighbours */
+  lotTrace(i,x,y);ctx.save();ctx.shadowColor=lotRgba(c,.8);ctx.shadowBlur=32;ctx.fillStyle=base;ctx.fill();ctx.restore();
+  lotTrace(i,x,y);ctx.fillStyle=base;ctx.fill();ctx.lineJoin='round';ctx.lineWidth=2.4;ctx.strokeStyle=base;ctx.stroke();
   ctx.save();ctx.clip();
   ctx.fillStyle=lotRgba(c,med?.0:.09);ctx.fillRect(x,y,w,h);
-  const g=ctx.createRadialGradient(x+w/2,y+h/2,10,x+w/2,y+h/2,Math.max(w,h)*.7);g.addColorStop(0,lotRgba(med?'#FFE9B0':c,.2));g.addColorStop(1,lotRgba(c,0));ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
-  ctx.save();ctx.translate(x+w/2,y+h/2);ctx.scale(.86,.86);ctx.translate(-w/2,-h/2);
-  const K=d.k,cx=w/2,cy=h/2+4;
+  const cx=x+d.cx,cy=y+d.cy+4,g=ctx.createRadialGradient(cx,cy,10,cx,cy,d.R*1.5);g.addColorStop(0,lotRgba(med?'#FFE9B0':c,.2));g.addColorStop(1,lotRgba(c,0));ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
   /* rows of circular parking around the middle, where the monument stands */
   lotCircleLot(i,cx,cy,c,w,h);lotBloom(cx,cy-22,100,med?'#FFE9B0':c,.22);
   ctx.restore();
-  /* depth near the rim */
-  if(A>.02){lotTrace(i,x,y,sc);ctx.lineWidth=10;ctx.strokeStyle='rgba(0,0,0,.2)';ctx.stroke();}
-  ctx.restore();
   /* the lit edge is drawn once for all the lots, so joined lots read as one island */
-  if(z>.3&&!med)[-1.5708,0,1.5708,3.1416].forEach((a0,k)=>{const a=a0+(lotRnd(i,k+1,2)-.5)*.7,pt=lotEdgePt(i,a);ctx.save();ctx.translate(x+w/2+(pt[0]-w/2)*sc,y+h/2+(pt[1]-h/2)*sc);ctx.rotate(Math.atan2(Math.cos(a),-Math.sin(a)));lotRamp(-17,-3,34,11,z);ctx.restore();});
+  if(z>.3&&!med&&A>.5)[-1.5708,0,1.5708,3.1416].forEach((a0,k)=>{const a=a0+(lotRnd(i,k+1,2)-.5)*.7,pt=lotEdgePt(i,a);ctx.save();ctx.translate(x+pt[0],y+pt[1]);ctx.rotate(Math.atan2(Math.cos(a),-Math.sin(a)));lotRamp(-17,-3,34,11,z);ctx.restore();});
 }
 function K2(d){const w=d.w,h=d.h;return [[48,46],[w-48,46],[48,h-46],[w-48,h-46],[w/2,h/2+10]];}
 function lotAbyss(z,m,x0,y0,x1,y1){
@@ -1390,8 +1413,8 @@ function drawLot(){
   const wx0=-V.x/z,wy0=-V.y/z,wx1=(cssW-V.x)/z,wy1=(cssH-V.y)/z;
   ctx.save();ctx.setTransform(dpr*z,0,0,dpr*z,dpr*V.x,dpr*V.y);
   lotAbyss(z,m,wx0,wy0,wx1,wy1);
-  const A=lotJag(m);LOT_DEF.forEach((d,i)=>lotCliff(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotEdge(i,S.x[i],S.y[i],1+.1*(1-A),d.c));LOT_DEF.forEach((d,i)=>lotIsland(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotMonument(d.k,S.x[i]+d.w/2,S.y[i]+d.h/2+3.5,d.c,m,i));
-  const ring=(i,col,lw)=>{lotTrace(i,S.x[i],S.y[i],1+.1*(1-A));ctx.lineJoin='round';ctx.lineWidth=(lw+4)/z;ctx.strokeStyle=col;ctx.stroke();};
+  const A=lotJag(m);const ord=lotOrder(S);ord.forEach(i=>lotCliff(i,S.x[i],S.y[i],z,m,A));ord.forEach(i=>lotEdge(i,S.x[i],S.y[i],1,LOT_DEF[i].c));ord.forEach(i=>lotIsland(i,S.x[i],S.y[i],z,m,A));ord.forEach(i=>{const d=LOT_DEF[i];lotMonument(d.k,S.x[i]+d.cx,S.y[i]+d.cy+7.5,d.c,m,i);});
+  const ring=(i,col,lw)=>{lotTrace(i,S.x[i],S.y[i]);ctx.lineJoin='round';ctx.lineWidth=(lw+4)/z;ctx.strokeStyle=col;ctx.stroke();};
   if(lotFrom!==null)ring(lotFrom,'#4CD38B',3);if(lotTo!==null)ring(lotTo,'#FF6B5E',3);
   if(lotHi){lotHi.forEach(i=>ring(i,'#FFD25A',3.5));const a=LOT_DEF[lotHi[0]],b=LOT_DEF[lotHi[1]],i=lotHi[0],j=lotHi[1];
     const px=Math.max(S.x[i],S.x[j])<Math.min(S.x[i]+a.w,S.x[j]+b.w)?(Math.max(S.x[i],S.x[j])+Math.min(S.x[i]+a.w,S.x[j]+b.w))/2:(S.x[i]<S.x[j]?S.x[i]+a.w:S.x[i]);
@@ -1399,7 +1422,7 @@ function drawLot(){
     ctx.beginPath();ctx.arc(px,py,7/z,0,6.2832);ctx.fillStyle='#FFD25A';ctx.fill();ctx.lineWidth=1.6/z;ctx.strokeStyle='#14161A';ctx.stroke();}
   ctx.restore();
   const fs=Math.max(10,Math.min(15,10.5+z*3.2));
-  LOT_DEF.forEach((d,i)=>{const q=W2S(S.x[i]+d.w/2,S.y[i]+d.h/2);if(q[0]<-80||q[1]<-30||q[0]>cssW+80||q[1]>cssH+30)return;whText(d.n.toUpperCase(),q[0],q[1]+d.h*.3*z,'700 '+fs+'px IBM Plex Sans,system-ui,sans-serif','#FFF4D0');});
+  LOT_DEF.forEach((d,i)=>{const q=W2S(S.x[i]+d.cx,S.y[i]+d.cy);if(q[0]<-80||q[1]<-30||q[0]>cssW+80||q[1]>cssH+30)return;whText(d.n.toUpperCase(),q[0],q[1]+d.R*.72*.6*z+4,'700 '+fs+'px IBM Plex Sans,system-ui,sans-serif','#FFF4D0');});
 }
 
 /* ---------- campus close-up: appears when you zoom in on the school block ---------- */
