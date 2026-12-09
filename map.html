@@ -1237,23 +1237,24 @@ function lotPole(x,y,c,r){
 function lotRamp(x,y,w,h,z){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle='#F2C230';ctx.fillRect(x,y,w,h);if(z>.3){ctx.fillStyle='#14161A';for(let k=-h;k<w;k+=7){ctx.beginPath();ctx.moveTo(x+k,y+h);ctx.lineTo(x+k+3.5,y+h);ctx.lineTo(x+k+3.5+h,y);ctx.lineTo(x+k+h,y);ctx.closePath();ctx.fill();}}ctx.restore();ctx.strokeStyle='rgba(0,0,0,.6)';ctx.lineWidth=.8;ctx.strokeRect(x,y,w,h);}
 /* Islands are floating rock: a lumpy organic top with a dirt rim, and a tall cliff face of striated stone tapering to points underneath. The box is only for the bumping. Rock and lumps ease away as the lots close up at midnight. */
 const lotOutl={};
-function lotRampRects(i){const d=LOT_DEF[i],w=d.w,h=d.h;if(d.k==='park')return [];
-  return [[w*.5-17+(lotRnd(i,1,2)-.5)*w*.4,2,34,11],[w-13,h*.5-17+(lotRnd(i,2,2)-.5)*h*.4,11,34],[w*.5-17+(lotRnd(i,3,2)-.5)*w*.4,h-13,34,11],[2,h*.5-17+(lotRnd(i,4,2)-.5)*h*.4,11,34]];}
+/* The top is an ellipse that hugs the parking rings (same tilt), lumped and lobed, and it eases out to the plain box when the lots join at midnight. */
 function lotBase(i){
   if(lotOutl[i])return lotOutl[i];
-  const d=LOT_DEF[i],w=d.w,h=d.h,rr=lotRampRects(i),pts=[],ph1=lotRnd(i,61,1)*6.28,ph2=lotRnd(i,62,1)*6.28;let q=0,s=0;
-  const flat=(x,y)=>rr.some(r=>x>r[0]-22&&x<r[0]+r[2]+22&&y>r[1]-22&&y<r[1]+r[3]+22);
-  const add=(px,py,nx,ny,corner)=>{q++;const nz=.5+.3*Math.sin(s/70+ph1)+.2*Math.sin(s/31+ph2);let ins=nz*40+(lotRnd(i,q,32)<.2?28:0);if(corner)ins=42+lotRnd(i,q,37)*18;if(!corner&&flat(px,py))ins=0;pts.push({px,py,nx,ny,ins,low:py>=h*.5});};
-  const step=()=>26+lotRnd(i,++q,33)*22;
-  add(0,0,.7,.7,1);for(let x=step();x<w-20;x+=step()){s=x;add(x,0,0,1);}
-  add(w,0,-.7,.7,1);for(let y=step();y<h-20;y+=step()){s=w+y;add(w,y,-1,0);}
-  add(w,h,-.7,-.7,1);for(let x=w-step();x>20;x-=step()){s=w+h+(w-x);add(x,h,0,-1);}
-  add(0,h,.7,-.7,1);for(let y=h-step();y>20;y-=step()){s=2*w+h+(h-y);add(0,y,1,0);}
+  const d=LOT_DEF[i],w=d.w,h=d.h,f=.6,R=Math.min(w*.45,h*.45/f)*.86,hw=w/2,hh=h/2,rx=Math.min(hw-2,R+26),ry=Math.min(hh-2,R*f+20);
+  const ph=[lotRnd(i,61,1)*6.28,lotRnd(i,62,1)*6.28,lotRnd(i,63,1)*6.28],lb=[[lotRnd(i,64,1)*6.28,.07+lotRnd(i,65,1)*.05],[lotRnd(i,66,1)*6.28,.06+lotRnd(i,67,1)*.05]];
+  const lump=a=>{let v=.035*Math.sin(3*a+ph[0])+.028*Math.sin(5*a+ph[1])+.02*Math.sin(8*a+ph[2]);lb.forEach(q=>{const dd=Math.atan2(Math.sin(a-q[0]),Math.cos(a-q[0]));v+=q[1]*Math.exp(-dd*dd/.18);});return Math.max(-.07,v);};
+  const edge=a=>{const dx=Math.cos(a),dy=Math.sin(a),t=Math.min(hw/Math.max(1e-6,Math.abs(dx)),hh/Math.max(1e-6,Math.abs(dy))),r=Math.sqrt(1/((dx/rx)*(dx/rx)+(dy/ry)*(dy/ry)))*(1+lump(a));
+    return {px:hw+dx*t,py:hh+dy*t,ex:Math.max(2,Math.min(w-2,hw+dx*r)),ey:Math.max(2,Math.min(h-2,hh+dy*r))};};
+  const angs=[];for(let k=0;k<24;k++)angs.push(k/24*6.2832);
+  [[hw,hh],[-hw,hh],[-hw,-hh],[hw,-hh]].forEach(c=>{const sx=Math.sign(c[0]),sy=Math.sign(c[1]);[[c[0],c[1]],[c[0]-3*sx,c[1]],[c[0],c[1]-3*sy]].forEach(q=>angs.push((Math.atan2(q[1],q[0])+6.2832)%6.2832));});
+  angs.sort((a,b)=>a-b);
+  const pts=[];angs.forEach((a,k)=>{if(k&&a-angs[k-1]<.004)return;const e=edge(a);e.low=a<=Math.PI+.001;pts.push(e);});
   const bits=[];for(let k=0;k<6;k++)bits.push({x:(lotRnd(i,k,41)*1.4-.2)*w,y:h+34+lotRnd(i,k,42)*90,r:4+lotRnd(i,k,43)*9,ph:lotRnd(i,k,44)*6.28});
-  return lotOutl[i]={pts,bits};
+  return lotOutl[i]={pts,bits,edge};
 }
+const lotEdgePt=(i,a,A)=>{const e=lotBase(i).edge(a);return [e.px+(e.ex-e.px)*A,e.py+(e.ey-e.py)*A];};
 const lotJag=m=>{const e=k=>k*k*(3-2*k);return m<20?0:(m<45?e((m-20)/25):(m>=1410?1-e((m-1410)/30):1));};
-const lotPos=(p,x,y,A)=>[x+p.px+p.nx*p.ins*A,y+p.py+p.ny*p.ins*A];
+const lotPos=(p,x,y,A)=>[x+p.px+(p.ex-p.px)*A,y+p.py+(p.ey-p.py)*A];
 function lotTrace(i,x,y,A){const P=lotBase(i).pts,n=P.length,V=P.map(p=>lotPos(p,x,y,A));ctx.beginPath();ctx.moveTo((V[n-1][0]+V[0][0])/2,(V[n-1][1]+V[0][1])/2);for(let k=0;k<n;k++){const a=V[k],b=V[(k+1)%n];ctx.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2);}ctx.closePath();}
 /* the cliff: faceted rock hanging under the lot, drawn for every island before any top so no rock ever covers a lot */
 const lotInk='rgba(18,12,9,.85)';
@@ -1365,7 +1366,7 @@ function lotIsland(i,x,y,z,m,A){
   ctx.fillStyle=lotRgba(c,med?.0:.09);ctx.fillRect(x,y,w,h);
   const g=ctx.createRadialGradient(x+w/2,y+h/2,10,x+w/2,y+h/2,Math.max(w,h)*.7);g.addColorStop(0,lotRgba(med?'#FFE9B0':c,.2));g.addColorStop(1,lotRgba(c,0));ctx.fillStyle=g;ctx.fillRect(x,y,w,h);
   ctx.save();ctx.translate(x+w/2,y+h/2);ctx.scale(.86,.86);ctx.translate(-w/2,-h/2);
-  const K=d.k,cx=w/2,cy=h/2+10;
+  const K=d.k,cx=w/2,cy=h/2+4;
   /* rows of circular parking around the middle, where the monument stands */
   lotCircleLot(i,cx,cy,c,w,h);lotBloom(cx,cy-22,100,med?'#FFE9B0':c,.22);
   ctx.restore();
@@ -1374,7 +1375,7 @@ function lotIsland(i,x,y,z,m,A){
   ctx.restore();
   /* a thin lit edge, no heavy rim */
   lotTrace(i,x,y,A);ctx.lineJoin='round';ctx.lineWidth=3.6;ctx.strokeStyle=lotInk;ctx.stroke();lotTrace(i,x,y,A);ctx.lineWidth=1.8;ctx.strokeStyle=lotRgba(c,.95);ctx.stroke();ctx.lineWidth=.6;ctx.strokeStyle='rgba(255,255,255,.5)';ctx.stroke();
-  if(z>.3)lotRampRects(i).forEach(q=>lotRamp(x+q[0],y+q[1],q[2],q[3],z));
+  if(z>.3&&!med)[-1.5708,0,1.5708,3.1416].forEach((a0,k)=>{const a=a0+(lotRnd(i,k+1,2)-.5)*.7,pt=lotEdgePt(i,a,A);ctx.save();ctx.translate(x+pt[0],y+pt[1]);ctx.rotate(Math.atan2(Math.cos(a),-Math.sin(a)));lotRamp(-17,-3,34,11,z);ctx.restore();});
 }
 function K2(d){const w=d.w,h=d.h;return [[48,46],[w-48,46],[48,h-46],[w-48,h-46],[w/2,h/2+10]];}
 function lotAbyss(z,m,x0,y0,x1,y1){
@@ -1392,7 +1393,7 @@ function drawLot(){
   const wx0=-V.x/z,wy0=-V.y/z,wx1=(cssW-V.x)/z,wy1=(cssH-V.y)/z;
   ctx.save();ctx.setTransform(dpr*z,0,0,dpr*z,dpr*V.x,dpr*V.y);
   lotAbyss(z,m,wx0,wy0,wx1,wy1);
-  const A=lotJag(m);LOT_DEF.forEach((d,i)=>lotCliff(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotIsland(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotMonument(d.k,S.x[i]+d.w/2,S.y[i]+d.h/2+9,d.c,m,i));
+  const A=lotJag(m);LOT_DEF.forEach((d,i)=>lotCliff(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotIsland(i,S.x[i],S.y[i],z,m,A));LOT_DEF.forEach((d,i)=>lotMonument(d.k,S.x[i]+d.w/2,S.y[i]+d.h/2+3.5,d.c,m,i));
   const ring=(i,col,lw)=>{lotTrace(i,S.x[i],S.y[i],A);ctx.lineJoin='round';ctx.lineWidth=(lw+4)/z;ctx.strokeStyle=col;ctx.stroke();};
   if(lotFrom!==null)ring(lotFrom,'#4CD38B',3);if(lotTo!==null)ring(lotTo,'#FF6B5E',3);
   if(lotHi){lotHi.forEach(i=>ring(i,'#FFD25A',3.5));const a=LOT_DEF[lotHi[0]],b=LOT_DEF[lotHi[1]],i=lotHi[0],j=lotHi[1];
